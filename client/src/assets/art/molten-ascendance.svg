@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#171827"/>
+      <stop offset="0.55" stop-color="#3548C8"/>
+      <stop offset="1" stop-color="#8055E8"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0.5" cy="0.32" r="0.55">
+      <stop offset="0" stop-color="#E8EDFF" stop-opacity="0.9"/>
+      <stop offset="1" stop-color="#E8EDFF" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="arc" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#F1EDFF" stop-opacity="0"/>
+      <stop offset="0.5" stop-color="#F1EDFF" stop-opacity="0.95"/>
+      <stop offset="1" stop-color="#F1EDFF" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+  <rect width="1600" height="1000" fill="url(#bg)"/>
+  <ellipse cx="800" cy="330" rx="620" ry="420" fill="url(#glow)"/>
+  <g fill="none" stroke-linecap="round">
+    <path d="M 200 820 C 500 460, 1100 460, 1400 820" stroke="url(#arc)" stroke-width="3"/>
+    <path d="M 260 860 C 560 520, 1040 520, 1340 860" stroke="url(#arc)" stroke-width="5" opacity="0.7"/>
+    <path d="M 140 760 C 470 400, 1130 400, 1460 760" stroke="url(#arc)" stroke-width="2" opacity="0.55"/>
+    <path d="M 380 640 Q 800 200 1220 640" stroke="#FDBA74" stroke-opacity="0.85" stroke-width="6"/>
+    <path d="M 480 690 Q 800 320 1120 690" stroke="#FDBA74" stroke-opacity="0.55" stroke-width="3"/>
+  </g>
+  <circle cx="800" cy="300" r="26" fill="#FFFFFF" opacity="0.95"/>
+  <circle cx="800" cy="300" r="56" fill="none" stroke="#FFFFFF" opacity="0.35" stroke-width="2"/>
+  <circle cx="800" cy="300" r="96" fill="none" stroke="#FFFFFF" opacity="0.16" stroke-width="1.5"/>
+  <g fill="#FDBA74">
+    <circle cx="612" cy="470" r="5"/>
+    <circle cx="988" cy="442" r="7"/>
+    <circle cx="742" cy="205" r="4"/>
+    <circle cx="1120" cy="560" r="4"/>
+    <circle cx="512" cy="600" r="6"/>
+  </g>
+  <rect x="0" y="820" width="1600" height="180" fill="#171827" opacity="0.55"/>
+  <text x="64" y="920" fill="#F1EDFF" font-family="Space Grotesk, sans-serif" font-size="34" letter-spacing="10">THE MOLTEN ASCENDANCE</text>
+  <text x="64" y="956" fill="#999BAA" font-family="Space Grotesk, sans-serif" font-size="18" letter-spacing="4">PLATE I — HIGH-DIMENSIONAL RECTIFIED FLOW</text>
+</svg>

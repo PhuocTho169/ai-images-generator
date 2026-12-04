@@ -1,0 +1,79 @@
+{
+  "models": [
+    {
+      "id": "flux1-dev-fp8",
+      "name": "FLUX.1 Dev FP8",
+      "architecture": "FLUX",
+      "checkpoint": "flux1-dev-fp8.safetensors",
+      "workflow": "flux_dev.json",
+      "text_encoders": [
+        "clip_1.safetensors",
+        "t5xxl_fp8_e4m3fn.safetensors"
+      ],
+      "vae": "ae.safetensors",
+      "description": "Next-generation text-to-image model with unprecedented quality and detail",
+      "supported_themes": ["cinematic", "digital-art", "fantasy"],
+      "isActive": true
+    },
+    {
+      "id": "dreamshaper-8",
+      "name": "DreamShaper 8",
+      "architecture": "SD15",
+      "checkpoint": "dreamshaper_8.safetensors",
+      "workflow": "sd15.json",
+      "text_encoders": ["clip_1.safetensors"],
+      "vae": "ae.safetensors",
+      "description": "Versatile model for photorealistic and artistic images",
+      "supported_themes": ["anime", "cinematic", "realistic", "fantasy", "digital-art"],
+      "isActive": true
+    },
+    {
+      "id": "counterfeit-v2-5",
+      "name": "Counterfeit v2.5",
+      "architecture": "SD15",
+      "checkpoint": "counterfeit-v2.5.safetensors",
+      "workflow": "sd15.json",
+      "text_encoders": ["clip_1.safetensors"],
+      "vae": "ae.safetensors",
+      "description": "Specialized model for anime and creative artwork",
+      "supported_themes": ["anime", "digital-art"],
+      "isActive": true
+    },
+    {
+      "id": "realistic-vision-v5",
+      "name": "Realistic Vision v5",
+      "architecture": "SD15",
+      "checkpoint": "realistic-vision-v5.safetensors",
+      "workflow": "sd15.json",
+      "text_encoders": ["clip_1.safetensors"],
+      "vae": "ae.safetensors",
+      "description": "Photorealistic model for lifelike images",
+      "supported_themes": ["realistic", "everyday-life"],
+      "isActive": true
+    },
+    {
+      "id": "epicrealism-natural",
+      "name": "EpicRealism Natural",
+      "architecture": "SD15",
+      "checkpoint": "epicrealism_naturalSinRC1VAE.safetensors",
+      "workflow": "sd15.json",
+      "text_encoders": ["clip_1.safetensors"],
+      "vae": "ae.safetensors",
+      "description": "Natural and organic artistic styles",
+      "supported_themes": ["fantasy", "digital-art"],
+      "isActive": true
+    },
+    {
+      "id": "a-zovya-rpg-v4",
+      "name": "A-Zovya RPG v4",
+      "architecture": "SD15",
+      "checkpoint": "a-zovya-rpg-v4-vae.safetensors",
+      "workflow": "sd15.json",
+      "text_encoders": ["clip_1.safetensors"],
+      "vae": "ae.safetensors",
+      "description": "RPG and fantasy artwork style",
+      "supported_themes": ["fantasy"],
+      "isActive": true
+    }
+  ]
+}

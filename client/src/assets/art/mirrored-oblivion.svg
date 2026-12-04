@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1100" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#171827"/>
+      <stop offset="1" stop-color="#6036C5"/>
+    </linearGradient>
+    <linearGradient id="mirror" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#E8EDFF" stop-opacity="0.22"/>
+      <stop offset="1" stop-color="#E8EDFF" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+  <rect width="1600" height="1100" fill="url(#bg)"/>
+  <g fill="none" stroke="#E8EDFF">
+    <path d="M 200 1100 L 200 620 A 300 300 0 0 1 800 620 L 800 1100" fill="url(#mirror)" opacity="0.85" stroke-width="2"/>
+    <path d="M 880 1100 L 880 620 A 300 300 0 0 1 1480 620 L 1480 1100" fill="url(#mirror)" opacity="0.85" stroke-width="2"/>
+    <path d="M 460 1100 L 460 700 A 220 220 0 0 1 900 700 L 900 1100" fill="url(#mirror)" opacity="0.6" stroke-width="1.5"/>
+    <circle cx="800" cy="360" r="130" fill="#E8EDFF" opacity="0.1"/>
+    <circle cx="800" cy="360" r="70" fill="#FFFFFF" opacity="0.5"/>
+  </g>
+  <g stroke="#F1EDFF" opacity="0.25">
+    <line x1="0" y1="700" x2="1600" y2="700"/>
+    <line x1="0" y1="780" x2="1600" y2="780"/>
+    <line x1="0" y1="880" x2="1600" y2="880"/>
+  </g>
+  <ellipse cx="800" cy="990" rx="560" ry="70" fill="#171827" opacity="0.45"/>
+  <text x="60" y="160" fill="#F1EDFF" font-family="Space Grotesk, sans-serif" font-size="30" letter-spacing="9">PALACE OF MIRRORED OBLIVION</text>
+  <text x="60" y="195" fill="#999BAA" font-family="Space Grotesk, sans-serif" font-size="17" letter-spacing="4">PLATE II — MONOLITHIC SANCTUARY</text>
+</svg>

@@ -1,0 +1,116 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url = env("DATABASE_URL")
+}
+
+enum GenerationStatus {
+  PENDING
+  QUEUED
+  PROCESSING
+  COMPLETED
+  FAILED
+  CANCELLED
+}
+
+model User {
+  id                  String              @id @default(uuid())
+  username            String              @unique
+  email               String              @unique
+  googleId            String?             @unique
+  passwordHash        String
+  avatar              String?             @default("/assets/avatars/default.png")
+  createdAt           DateTime            @default(now())
+  updatedAt           DateTime          @updatedAt
+
+  refreshTokens       RefreshToken[]
+  generations         Generation[]
+  galleryImages       GeneratedImage[] @relation("UserGalleryImages")
+}
+
+model RefreshToken {
+  id                String              @id @default(uuid())
+  userId            String              @unique
+  tokenHash         String
+  expiresAt         DateTime
+  revokedAt         DateTime?
+  createdAt         DateTime            @default(now())
+
+  user              User @relation(fields: [userId], references: [id])
+}
+
+// Named "AiModel" (not "AIModel") so Prisma generates the aiModel client delegate
+model AiModel {
+  id                  String              @id @default(uuid())
+  name                String
+  slug                String              @unique
+  description         String
+  architecture        String              // "FLUX" or "SD15" or "SDXL"
+  modelType           String              // "checkpoint" or "loras"
+  checkpointFilename  String
+  previewImage        String?
+  isActive            Boolean             @default(true)
+  createdAt           DateTime            @default(now())
+  updatedAt           DateTime          @updatedAt
+
+  generations         Generation[]
+  themes              Theme[] @relation("ThemeDefaultModel")
+}
+
+model Theme {
+  id                  String              @id @default(uuid())
+  name                String
+  slug                String              @unique
+  description         String
+  previewImage        String
+  defaultModelId      String?
+  isActive            Boolean             @default(true)
+  createdAt           DateTime            @default(now())
+  updatedAt           DateTime          @updatedAt
+
+  defaultModel        AiModel?            @relation("ThemeDefaultModel", fields: [defaultModelId], references: [id])
+  generations         Generation[]
+}
+
+model Generation {
+  id                  String              @id @default(uuid())
+  userId              String
+  modelId             String
+  themeId             String?
+  prompt              String
+  negativePrompt      String?
+  width               Int
+  height              Int
+  steps               Int
+  cfgScale            Float
+  seed                String?
+  numberOfImages      Int                @default(1)
+  status              GenerationStatus   @default(PENDING)
+  errorMessage        String?
+  comfyPromptId       String?
+  createdAt           DateTime           @default(now())
+  completedAt         DateTime?
+
+  user                User @relation(fields: [userId], references: [id])
+  model               AiModel @relation(fields: [modelId], references: [id])
+  theme               Theme? @relation(fields: [themeId], references: [id])
+  generatedImages     GeneratedImage[]
+}
+
+model GeneratedImage {
+  id                String              @id @default(uuid())
+  generationId      String
+  userId            String?
+  imageUrl          String              // URL to stored image
+  thumbnailUrl      String?
+  filename          String
+  width             Int
+  height            Int
+  createdAt         DateTime           @default(now())
+
+  generation        Generation @relation(fields: [generationId], references: [id])
+  user              User? @relation("UserGalleryImages", fields: [userId], references: [id])
+}

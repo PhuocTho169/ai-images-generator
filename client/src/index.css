@@ -1,0 +1,165 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* ---------- Design tokens ---------- */
+:root {
+  color-scheme: dark;
+  --background: #0a1826;
+  --foreground: #e7eef2;
+  --card: #0e2131;
+  --border: #20384a;
+  --muted: #9bb2c2;
+  --subtle: #647c8c;
+  --blue: #8fc6d4;
+  --blue-deep: #5e93a2;
+  --purple: #74a9b8;
+  --purple-deep: #4e8496;
+  --lavender: #0c1d2b;
+  --light-blue: #122838;
+  --surface: #0b1b29;
+  --ink: #0b1118;
+}
+
+@media (pointer: fine) {
+  html {
+    overscroll-behavior: none;
+  }
+}
+
+html {
+  -webkit-tap-highlight-color: transparent;
+  scroll-behavior: smooth;
+}
+
+/* Anchor targets clear the floating landing header */
+section[id] {
+  scroll-margin-top: 96px;
+}
+
+/* Landing page: one scroll step lands on the next section */
+html.landing-snap {
+  scroll-snap-type: y proximity;
+}
+
+html.landing-snap main > section {
+  scroll-snap-align: start;
+  scroll-snap-stop: always;
+}
+
+body {
+  background-color: var(--background);
+  color: var(--foreground);
+  touch-action: manipulation;
+}
+
+::selection {
+  background-color: rgba(143, 198, 212, 0.28);
+  color: #eaf5f7;
+}
+
+/* ---------- Typography ---------- */
+body {
+  font-family: "Inter", ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+p,
+input,
+textarea,
+select {
+  font-family: "Inter", ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif;
+}
+
+/* ---------- Focus visibility ---------- */
+:focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: 2px;
+}
+
+/* ---------- Scrollbar ---------- */
+::-webkit-scrollbar {
+  display: none;
+}
+
+/* ---------- Landing page font ---------- */
+.font-landing {
+  font-family: "Inter", ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif;
+}
+
+.font-display {
+  font-family: "Inter", ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif;
+}
+
+/* Editorial headings keep the same Inter family for a unified look */
+.font-landing h1,
+.font-landing h2 {
+  font-family: "Inter", ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+/* ---------- Respect reduced motion ---------- */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* ---------- Shared components ---------- */
+@layer components {
+  .nav-link {
+    @apply text-xs font-medium uppercase tracking-widest transition-colors duration-200;
+  }
+
+  .btn {
+    @apply inline-flex items-center justify-center gap-2 rounded-lg font-semibold text-xs uppercase tracking-widest transition-[background-color,border-color,color,box-shadow,opacity] duration-200 focus-visible:ring-2 focus-visible:ring-blue/70 focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:opacity-50 disabled:cursor-not-allowed;
+  }
+
+  .btn-primary {
+    @apply btn bg-gradient-to-r from-[#cfe8ec] to-[#8fc6d4] text-ink shadow-[0_10px_30px_-12px_rgba(143,198,212,0.6)] hover:shadow-[0_14px_40px_-10px_rgba(143,198,212,0.55)] hover:brightness-105 active:scale-[0.98];
+  }
+
+  .btn-secondary {
+    @apply btn border border-border bg-transparent text-foreground hover:border-blue hover:text-blue;
+  }
+
+  .btn-ghost {
+    @apply btn text-muted hover:text-foreground;
+  }
+
+  .panel {
+    @apply rounded-sm border border-border bg-card p-6 shadow-sm;
+  }
+
+  .field-label {
+    @apply block text-xs font-medium uppercase tracking-wider text-muted mb-2;
+  }
+
+  .field-input {
+    @apply w-full rounded-sm border border-border bg-surface px-4 py-3 text-sm text-foreground placeholder:text-muted/60 transition-[border-color,box-shadow] duration-200 focus-visible:outline-none focus-visible:border-blue focus-visible:ring-2 focus-visible:ring-blue/30;
+  }
+
+  .badge {
+    @apply inline-flex items-center rounded-sm border border-border bg-light-blue/80 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wider text-blue;
+  }
+
+  .section-title {
+    @apply text-balance font-display text-4xl font-semibold tracking-tight text-foreground;
+  }
+
+  .eyebrow {
+    @apply text-xs font-semibold tracking-[0.2em] uppercase text-blue;
+  }
+}
+
+/* ---------- Dimension accordion ---------- */
+.dimension-body {
+  transition: none;
+}

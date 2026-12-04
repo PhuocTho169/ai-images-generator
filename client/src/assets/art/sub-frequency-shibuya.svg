@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1000" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FDBA74"/>
+      <stop offset="0.45" stop-color="#8055E8"/>
+      <stop offset="1" stop-color="#171827"/>
+    </linearGradient>
+  </defs>
+  <rect width="1000" height="1000" fill="url(#sky)"/>
+  <circle cx="720" cy="300" r="120" fill="#FFF7ED" opacity="0.95"/>
+  <circle cx="720" cy="300" r="160" fill="none" stroke="#FFF7ED" stroke-width="3" opacity="0.4"/>
+  <!-- skyline -->
+  <g fill="#171827">
+    <rect x="40" y="620" width="120" height="380"/>
+    <rect x="180" y="540" width="90" height="460"/>
+    <rect x="290" y="660" width="140" height="340"/>
+    <rect x="450" y="500" width="100" height="500"/>
+    <rect x="570" y="600" width="120" height="400"/>
+    <rect x="710" y="560" width="90" height="440"/>
+    <rect x="820" y="640" width="140" height="360"/>
+  </g>
+  <!-- windows -->
+  <g fill="#F1EDFF" opacity="0.85">
+    <rect x="60" y="650" width="10" height="14"/><rect x="90" y="650" width="10" height="14"/>
+    <rect x="200" y="570" width="10" height="14"/><rect x="230" y="600" width="10" height="14"/>
+    <rect x="470" y="530" width="10" height="14"/><rect x="500" y="570" width="10" height="14"/>
+    <rect x="600" y="630" width="10" height="14"/><rect x="630" y="660" width="10" height="14"/>
+    <rect x="730" y="590" width="10" height="14"/><rect x="850" y="670" width="10" height="14"/>
+  </g>
+  <!-- signal waves -->
+  <g fill="none" stroke="#F1EDFF" opacity="0.6">
+    <path d="M 300 420 q 40 -34 80 0"/>
+    <path d="M 280 450 q 60 -50 120 0"/>
+    <path d="M 260 480 q 80 -66 160 0"/>
+  </g>
+  <!-- power lines -->
+  <g stroke="#171827" stroke-width="3">
+    <line x1="0" y1="520" x2="1000" y2="470"/>
+    <line x1="0" y1="560" x2="1000" y2="510"/>
+  </g>
+  <text x="48" y="150" fill="#171827" font-family="Space Grotesk, sans-serif" font-size="28" letter-spacing="7">SUB-FREQUENCY SHIBUYA</text>
+  <text x="48" y="184" fill="#171827" opacity="0.7" font-family="Space Grotesk, sans-serif" font-size="15" letter-spacing="4">PLATE IV — NEO-TOKYO BROADCAST</text>
+</svg>

@@ -1,0 +1,78 @@
+services:
+  # PostgreSQL database
+  db:
+    image: postgres:15-alpine
+    container_name: ai_images_generator_db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: password
+      POSTGRES_DB: ai_images_generator
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    ports:
+      - "5435:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # Node.js backend
+  backend:
+    build:
+      context: ./server
+      dockerfile: Dockerfile
+    container_name: ai_images_generator_backend
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    # All app settings (including COMFYUI_BASE_URL) come from server/.env
+    env_file:
+      - ./server/.env
+    environment:
+      # Infra-specific overrides (take precedence over server/.env)
+      DATABASE_URL: postgresql://postgres:password@db:5432/ai_images_generator?schema=public
+      NODE_ENV: production
+      PORT: 5000
+      JWT_ACCESS_SECRET: ${JWT_ACCESS_SECRET}
+      JWT_REFRESH_SECRET: ${JWT_REFRESH_SECRET}
+      JWT_ACCESS_EXPIRES_IN: 15m
+      JWT_REFRESH_EXPIRES_IN: 7d
+      CLIENT_URL: http://localhost:5173
+      IMAGE_STORAGE_PATH: ./storage/images
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-260001533858-i5tj62pgg5vqp41nek55sljamln1975a.apps.googleusercontent.com}
+    ports:
+      - "5000:5000"
+    volumes:
+      - ./server/.env:/app/.env
+    healthcheck:
+      test: ["CMD", "node", "-e", "require('http').get('http://localhost:5000/health', r => process.exit(r.statusCode === 200 ? 0 : 1)).on('error', () => process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 15s
+
+  # React frontend
+  frontend:
+    build:
+      context: ./client
+      dockerfile: Dockerfile
+    container_name: ai_images_generator_frontend
+    restart: unless-stopped
+    depends_on:
+      backend:
+        condition: service_healthy
+    environment:
+      VITE_API_URL: /api/v1
+      VITE_API_PROXY_TARGET: http://backend:5000
+      VITE_GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-260001533858-i5tj62pgg5vqp41nek55sljamln1975a.apps.googleusercontent.com}
+    ports:
+      - "5173:5173"
+    volumes:
+      - ./client:/app
+      - /app/node_modules
+
+volumes:
+  postgres_data:

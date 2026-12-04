@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1000" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#0F1B2D"/>
+      <stop offset="1" stop-color="#171827"/>
+    </linearGradient>
+    <radialGradient id="spore" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#67E8F9"/>
+      <stop offset="1" stop-color="#67E8F9" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="1000" height="1000" fill="url(#bg)"/>
+  <!-- great tree -->
+  <path d="M 500 1000 C 490 760 460 620 420 500 C 500 540 600 540 660 480 C 610 590 540 700 540 1000 Z" fill="#171827"/>
+  <g fill="none" stroke="#171827" stroke-width="24" stroke-linecap="round">
+    <path d="M 470 560 C 380 480 300 470 220 420"/>
+    <path d="M 560 560 C 650 470 720 460 800 400"/>
+    <path d="M 500 480 C 490 380 520 300 560 240"/>
+  </g>
+  <!-- canopy glow leaves -->
+  <g fill="#4ADE80" opacity="0.8">
+    <ellipse cx="220" cy="410" rx="70" ry="26" transform="rotate(-18 220 410)"/>
+    <ellipse cx="800" cy="390" rx="76" ry="26" transform="rotate(14 800 390)"/>
+    <ellipse cx="560" cy="230" rx="60" ry="24" transform="rotate(64 560 230)"/>
+  </g>
+  <!-- bioluminescent flora -->
+  <g opacity="0.9">
+    <circle cx="150" cy="760" r="60" fill="url(#spore)"/><circle cx="150" cy="760" r="7" fill="#A5F3FC"/>
+    <circle cx="300" cy="850" r="80" fill="url(#spore)"/><circle cx="300" cy="850" r="9" fill="#A5F3FC"/>
+    <circle cx="760" cy="800" r="70" fill="url(#spore)"/><circle cx="760" cy="800" r="8" fill="#A5F3FC"/>
+    <circle cx="880" cy="640" r="46" fill="url(#spore)"/><circle cx="880" cy="640" r="5" fill="#A5F3FC"/>
+    <circle cx="640" cy="900" r="54" fill="url(#spore)"/><circle cx="640" cy="900" r="6" fill="#A5F3FC"/>
+  </g>
+  <!-- fireflies -->
+  <g fill="#FEF9C3">
+    <circle cx="420" cy="330" r="4" opacity="0.9"/>
+    <circle cx="620" cy="300" r="3" opacity="0.8"/>
+    <circle cx="520" cy="180" r="3" opacity="0.7"/>
+    <circle cx="720" cy="480" r="4" opacity="0.8"/>
+    <circle cx="260" cy="520" r="3" opacity="0.7"/>
+  </g>
+  <text x="48" y="150" fill="#A5F3FC" font-family="Space Grotesk, sans-serif" font-size="28" letter-spacing="7">THE ARBOR SANCTUM</text>
+  <text x="48" y="184" fill="#67E8F9" opacity="0.8" font-family="Space Grotesk, sans-serif" font-size="15" letter-spacing="4">PLATE VI — MYTHIC ROOTS</text>
+</svg>

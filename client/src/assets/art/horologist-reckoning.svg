@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1250" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#F7F8FC"/>
+      <stop offset="0.6" stop-color="#E8EDFF"/>
+      <stop offset="1" stop-color="#F1EDFF"/>
+    </linearGradient>
+    <radialGradient id="spot" cx="0.5" cy="0.28" r="0.6">
+      <stop offset="0" stop-color="#FFFFFF"/>
+      <stop offset="1" stop-color="#FFFFFF" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="1000" height="1250" fill="url(#bg)"/>
+  <ellipse cx="500" cy="330" rx="430" ry="380" fill="url(#spot)"/>
+  <!-- silhouette bust -->
+  <path d="M 500 210 C 590 210 640 280 640 372 C 640 452 596 512 540 546 L 540 620 C 700 650 796 756 810 900 L 810 1250 L 190 1250 L 190 900 C 204 756 300 650 460 620 L 460 546 C 404 512 360 452 360 372 C 360 280 410 210 500 210 Z" fill="#171827"/>
+  <!-- clock rings -->
+  <g fill="none" stroke="#5267F5">
+    <circle cx="500" cy="760" r="150" opacity="0.65" stroke-width="2"/>
+    <circle cx="500" cy="760" r="104" opacity="0.45" stroke-width="1.5"/>
+    <circle cx="500" cy="760" r="58" opacity="0.3" stroke-width="1"/>
+  </g>
+  <line x1="500" y1="760" x2="500" y2="690" stroke="#8055E8" stroke-width="4" stroke-linecap="round"/>
+  <line x1="500" y1="760" x2="552" y2="792" stroke="#8055E8" stroke-width="4" stroke-linecap="round"/>
+  <g stroke="#171827" opacity="0.35">
+    <line x1="500" y1="622" x2="500" y2="642"/>
+    <line x1="638" y1="760" x2="618" y2="760"/>
+    <line x1="500" y1="898" x2="500" y2="878"/>
+  </g>
+  <text x="60" y="160" fill="#171827" font-family="Space Grotesk, sans-serif" font-size="27" letter-spacing="8">THE HOROLOGIST'S RECKONING</text>
+  <text x="60" y="193" fill="#686B80" font-family="Space Grotesk, sans-serif" font-size="15" letter-spacing="4">PLATE III — CHIAROSCURO PORTRAIT</text>
+</svg>

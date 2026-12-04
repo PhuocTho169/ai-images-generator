@@ -1,0 +1,68 @@
+{
+  "nodes": [
+    {
+      "id": "CLIP_text_encode",
+      "type": "CLIPTextEncode",
+      "pos": [140, 200],
+      "inputs": {
+        "text": "",
+        "clip": ["CLIP", 0]
+      }
+    },
+    {
+      "id": "KSampler",
+      "type": "KSampler",
+      "pos": [380, 300],
+      "inputs": {
+        "model": ["CheckpointLoader", 0],
+        "positive": ["CLIP_text_encode", 0],
+        "negative": ["CLIP_text_encode_0", 0],
+        "latent_image": ["VAEDecode", 0],
+        "seed": 0,
+        "steps": 20,
+        "cfg": 7,
+        "sampler_name": "euler",
+        "model_option": "none",
+        "resample_option": "none",
+        "beta_schedule": "auto",
+        "model_optimal_score": "",
+        "model_maximum_value": "",
+        "model_minimum_value": ""
+      }
+    },
+    {
+      "id": "VAEDecode",
+      "type": "VAEDecode",
+      "pos": [620, 300],
+      "inputs": {
+        "samples": ["KSampler", 0],
+        "vae": ["CheckpointLoader", 2]
+      }
+    },
+    {
+      "id": "CheckpointLoader",
+      "type": "CheckpointLoader",
+      "pos": [140, 100],
+      "inputs": {
+        "ckpt_name": "dreamshaper_8.safetensors"
+      }
+    },
+    {
+      "id": "CLIPLoader",
+      "type": "CLIPLoader",
+      "pos": [140, 200],
+      "inputs": {
+        "clip_name": "clip.safetensors"
+      }
+    }
+  ],
+  "links": [
+    [0, 3],
+    [1, 3],
+    [2, 0],
+    [3, 4],
+    [4, 5]
+  ],
+  "mode": "text",
+  "name": "SD1.5 Workflow"
+}

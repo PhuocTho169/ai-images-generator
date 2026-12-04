@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#F7F8FC"/>
+      <stop offset="1" stop-color="#E8EDFF"/>
+    </linearGradient>
+    <linearGradient id="chrome" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#E8EDFF"/>
+      <stop offset="0.5" stop-color="#5267F5"/>
+      <stop offset="1" stop-color="#171827"/>
+    </linearGradient>
+  </defs>
+  <rect width="1600" height="1000" fill="url(#bg)"/>
+  <!-- architectural frame -->
+  <g fill="none" stroke="#171827" opacity="0.16" stroke-width="2">
+    <line x1="0" y1="120" x2="1600" y2="120"/>
+    <line x1="0" y1="880" x2="1600" y2="880"/>
+    <line x1="140" y1="0" x2="140" y2="1000"/>
+    <line x1="1460" y1="0" x2="1460" y2="1000"/>
+  </g>
+  <!-- monumental arches -->
+  <g fill="none" stroke="#171827" stroke-width="10" opacity="0.85">
+    <path d="M 320 960 L 320 400 A 180 180 0 0 1 680 400 L 680 960"/>
+    <path d="M 800 960 L 800 340 A 220 220 0 0 1 1240 340 L 1240 960"/>
+  </g>
+  <g fill="none" stroke="#171827" opacity="0.35" stroke-width="3">
+    <path d="M 380 960 L 380 400 A 120 120 0 0 1 620 400 L 620 960"/>
+    <path d="M 860 960 L 860 340 A 160 160 0 0 1 1180 340 L 1180 960"/>
+  </g>
+  <!-- chrome ribbon -->
+  <path d="M 0 720 C 400 640 700 820 1000 700 C 1250 600 1450 700 1600 640 L 1600 720 C 1430 780 1240 680 1000 770 C 720 870 420 700 0 780 Z" fill="url(#chrome)" opacity="0.8"/>
+  <!-- orb -->
+  <circle cx="980" cy="300" r="70" fill="#8055E8" opacity="0.9"/>
+  <circle cx="980" cy="300" r="110" fill="none" stroke="#8055E8" stroke-width="2" opacity="0.35"/>
+  <!-- floor reflection -->
+  <g stroke="#5267F5" opacity="0.3" stroke-width="2">
+    <line x1="200" y1="960" x2="900" y2="960"/>
+    <line x1="760" y1="930" x2="1420" y2="930"/>
+  </g>
+  <text x="64" y="918" fill="#171827" font-family="Space Grotesk, sans-serif" font-size="30" letter-spacing="9">FLUX.1 · DIFFUSION CONVERGED</text>
+  <text x="64" y="954" fill="#686B80" font-family="Space Grotesk, sans-serif" font-size="18" letter-spacing="4">STUDIO CANVAS — RAW PREVIEW</text>
+</svg>

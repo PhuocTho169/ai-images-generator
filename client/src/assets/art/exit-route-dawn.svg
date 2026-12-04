@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1000" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#1E1B4B"/>
+      <stop offset="0.5" stop-color="#5267F5"/>
+      <stop offset="0.82" stop-color="#FDBA74"/>
+      <stop offset="1" stop-color="#171827"/>
+    </linearGradient>
+    <radialGradient id="godray" cx="0.28" cy="0" r="1">
+      <stop offset="0" stop-color="#FFF7ED" stop-opacity="0.5"/>
+      <stop offset="1" stop-color="#FFF7ED" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="1000" height="1000" fill="url(#sky)"/>
+  <rect width="1000" height="640" fill="url(#godray)"/>
+  <!-- road -->
+  <path d="M 430 1000 L 520 640 L 560 640 L 760 1000 Z" fill="#171827"/>
+  <g fill="#F1EDFF">
+    <rect x="536" y="680" width="10" height="34" rx="4"/>
+    <rect x="549" y="760" width="12" height="44" rx="5"/>
+    <rect x="566" y="860" width="14" height="56" rx="6"/>
+  </g>
+  <!-- city blocks left/right -->
+  <g fill="#171827" opacity="0.9">
+    <rect x="40" y="600" width="220" height="400"/>
+    <rect x="290" y="660" width="120" height="340"/>
+    <rect x="800" y="620" width="170" height="380"/>
+  </g>
+  <!-- sun -->
+  <circle cx="300" cy="600" r="70" fill="#FFF7ED" opacity="0.95"/>
+  <circle cx="300" cy="600" r="110" fill="none" stroke="#FFF7ED" stroke-width="2" opacity="0.35"/>
+  <g stroke="#171827" opacity="0.4" stroke-width="2">
+    <line x1="0" y1="660" x2="1000" y2="660"/>
+    <line x1="0" y1="700" x2="1000" y2="700"/>
+  </g>
+  <text x="48" y="150" fill="#FFF7ED" font-family="Space Grotesk, sans-serif" font-size="28" letter-spacing="7">EXIT ROUTE // 05:42 AM</text>
+  <text x="48" y="184" fill="#FFF7ED" opacity="0.8" font-family="Space Grotesk, sans-serif" font-size="15" letter-spacing="4">PLATE V — 35MM PANAVISION</text>
+</svg>

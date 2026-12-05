@@ -4,12 +4,12 @@ import { useNavigate } from "react-router-dom"
 import { useAuth } from "../../contexts/AuthContext"
 import Modal from "../ui/Modal"
 import api from "../../services"
+import { useChatStore } from "../../stores/ChatStore"
 import {
   LayoutGrid,
   Workflow,
   Settings,
   Sparkles,
-  Bell,
   Menu,
   Image,
   Plus,
@@ -44,12 +44,46 @@ const ACCOUNT_MENU = [
 const StudioSidebar = ({ activeSection, onSectionChange, mobileOpen, onCloseMobile }) => {
   const { user, logout } = useAuth()
   const navigate = useNavigate()
+  const {
+    conversations,
+    conversationId,
+    loadingConversations,
+    loadConversations,
+    loadConversation,
+    newChat,
+    deleteConversation,
+  } = useChatStore()
   const activeKey = activeSection || "studio"
   const activeIndex = SIDEBAR_ITEMS.findIndex(item => item.key === activeKey)
 
   const [menuOpen, setMenuOpen] = useState(false)
-  const [notifyOpen, setNotifyOpen] = useState(false)
   const [termsOpen, setTermsOpen] = useState(false)
+
+  useEffect(() => {
+    loadConversations()
+  }, [loadConversations])
+
+  const openConversation = (id) => {
+    loadConversation(id)
+    onSectionChange?.("studio")
+    onCloseMobile?.()
+  }
+
+  const startNewChat = () => {
+    newChat()
+    onSectionChange?.("studio")
+    onCloseMobile?.()
+  }
+
+  const handleDeleteConversation = async (event, id) => {
+    event.stopPropagation()
+    if (!confirm("Delete this chat?")) return
+    try {
+      await deleteConversation(id)
+    } catch (error) {
+      console.error("Failed to delete conversation:", error)
+    }
+  }
 
   return (
     <>
@@ -105,12 +139,76 @@ const StudioSidebar = ({ activeSection, onSectionChange, mobileOpen, onCloseMobi
           })}
         </nav>
 
+        {/* Conversation history (ChatGPT-style list) */}
+        <div className="mt-6 flex min-h-0 flex-1 flex-col">
+          <div className="flex items-center justify-between px-1">
+            <span className="text-[10px] font-semibold uppercase tracking-[0.18em] text-neutral-400">
+              Recent chats
+            </span>
+            <button
+              type="button"
+              onClick={startNewChat}
+              aria-label="New chat"
+              className="flex h-6 w-6 items-center justify-center rounded-md text-neutral-500 transition-colors hover:bg-black/[0.06] hover:text-neutral-900"
+            >
+              <Plus size={14} />
+            </button>
+          </div>
+
+          <div className="mt-2 flex-1 space-y-0.5 overflow-y-auto pr-0.5">
+            {loadingConversations && conversations.length === 0 ? (
+              <p className="px-2 py-2 text-[11px] text-neutral-400">Loading chats…</p>
+            ) : conversations.length === 0 ? (
+              <p className="px-2 py-2 text-[11px] text-neutral-400">
+                No chats yet. Describe an image to start one.
+              </p>
+            ) : (
+              conversations.map((conversation) => {
+                const isActive = conversation.id === conversationId
+                return (
+                  <div
+                    key={conversation.id}
+                    className={`group flex items-center gap-1 rounded-lg transition-colors ${
+                      isActive ? "bg-black/[0.07]" : "hover:bg-black/[0.05]"
+                    }`}
+                  >
+                    <button
+                      type="button"
+                      onClick={() => openConversation(conversation.id)}
+                      className="min-w-0 flex-1 px-2.5 py-2 text-left"
+                    >
+                      <p
+                        className={`truncate text-xs ${
+                          isActive ? "font-medium text-neutral-900" : "text-neutral-700"
+                        }`}
+                      >
+                        {conversation.title || "New conversation"}
+                      </p>
+                      <p className="truncate text-[10px] text-neutral-400">
+                        {conversation.preview || "Empty conversation"}
+                      </p>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={(event) => handleDeleteConversation(event, conversation.id)}
+                      aria-label="Delete chat"
+                      className="mr-1 hidden h-6 w-6 shrink-0 items-center justify-center rounded-md text-neutral-400 transition-colors hover:bg-red-500/10 hover:text-red-500 group-hover:flex"
+                    >
+                      <X size={12} />
+                    </button>
+                  </div>
+                )
+              })
+            )}
+          </div>
+        </div>
+
         {/* Active indicator */}
         <div className="absolute bottom-0 left-0 right-0 h-0.5 bg-neutral-900 transition-all duration-300" style={{ left: `${activeIndex * 33.33}%`, width: '33.33%' }} />
 
         {/* Bottom panels */}
         <div className="mt-auto pt-8 flex flex-col gap-3">
-          {/* Account + notifications (moved out of the header) */}
+          {/* Account menu */}
           <div className="relative">
             <div className="flex items-center justify-between gap-2 rounded-lg border border-black/10 bg-white px-2.5 py-2">
               <button
@@ -132,32 +230,6 @@ const StudioSidebar = ({ activeSection, onSectionChange, mobileOpen, onCloseMobi
                   </span>
                 </div>
               </button>
-
-              <div className="relative shrink-0">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setMenuOpen(false)
-                    setNotifyOpen((open) => !open)
-                  }}
-                  aria-label="Notifications"
-                  aria-expanded={notifyOpen}
-                  className="relative flex h-7 w-7 items-center justify-center rounded-md text-neutral-500 transition-colors hover:bg-black/[0.05] hover:text-neutral-900"
-                >
-                  <Bell size={16} />
-                  <span className="absolute right-1 top-1 h-1.5 w-1.5 rounded-full bg-red-500" />
-                </button>
-
-                {notifyOpen && (
-                  <>
-                    <div className="fixed inset-0 z-40" onClick={() => setNotifyOpen(false)} />
-                    <div className="absolute bottom-full right-0 z-50 mb-2 w-52 rounded-xl border border-black/10 bg-white p-3 shadow-[0_18px_50px_-12px_rgba(0,0,0,0.16)]">
-                      <p className="text-xs font-semibold text-neutral-900">Notifications</p>
-                      <p className="mt-1 text-[11px] leading-relaxed text-neutral-500">You are all caught up.</p>
-                    </div>
-                  </>
-                )}
-              </div>
             </div>
 
             {menuOpen && (
@@ -175,7 +247,7 @@ const StudioSidebar = ({ activeSection, onSectionChange, mobileOpen, onCloseMobi
                       <button
                         key={item.key}
                         type="button"
-                        onClick={() => {
+                        onClick={async () => {
                           setMenuOpen(false)
                           if (item.key === "account") navigate("/profile")
                           if (item.key === "settings") {
@@ -183,7 +255,10 @@ const StudioSidebar = ({ activeSection, onSectionChange, mobileOpen, onCloseMobi
                             onCloseMobile?.()
                           }
                           if (item.key === "terms") setTermsOpen(true)
-                          if (item.key === "logout") logout()
+                          if (item.key === "logout") {
+                            await logout()
+                            navigate("/login")
+                          }
                         }}
                         className={`flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-xs transition-colors ${
                           item.danger
@@ -304,10 +379,17 @@ const casualReply = (text) => {
   return "Hello! I can help you create an image, make a video, or write something like a script or caption. Describe the picture you want and I'll generate it."
 }
 
-const StudioSection = ({ prompt, setPrompt, generate, isGenerating, generationStatus, images = [], models = [], selectedModelId = "", setSelectedModelId }) => {
+const StudioSection = ({ prompt, setPrompt, generate, isGenerating, generationStatus, generationId = null, images = [], models = [], selectedModelId = "", setSelectedModelId }) => {
+  const {
+    conversationId,
+    messages,
+    setMessages,
+    setConversationId,
+    loadConversations,
+    replaceMessageId,
+  } = useChatStore()
   const [keywords, setKeywords] = useState([])
   const [localError, setLocalError] = useState(null)
-  const [messages, setMessages] = useState([])
   const [copiedId, setCopiedId] = useState(null)
   const [thinking, setThinking] = useState(false)
   const [pendingImageId, setPendingImageId] = useState(null)
@@ -388,11 +470,39 @@ const StudioSection = ({ prompt, setPrompt, generate, isGenerating, generationSt
     }
   }
 
-  const pushAssistant = (text) => {
-    setMessages((prev) => [
-      ...prev,
-      { id: `${Date.now()}-a`, role: "assistant", text, at: new Date() },
-    ])
+  const pushAssistant = (text, id) => {
+    const message = {
+      id: id || `${Date.now()}-a`,
+      role: "assistant",
+      text,
+      at: new Date(),
+    }
+    setMessages((prev) => [...prev, message])
+    return message
+  }
+
+  // Persist a locally produced assistant turn (fallback reply or rendered image).
+  const persistAssistant = async (targetConversationId, { text, images, generationId: genId }) => {
+    if (!targetConversationId) return null
+    // Store origin-relative image paths so the conversation still works when
+    // the app is opened from another host (e.g. an ngrok tunnel).
+    const storedImages = (images || []).map((url) =>
+      typeof window !== "undefined" && url.startsWith(window.location.origin)
+        ? url.slice(window.location.origin.length)
+        : url,
+    )
+    try {
+      const res = await api.post(`/chat/conversations/${targetConversationId}/messages`, {
+        role: "assistant",
+        content: text || "",
+        images: storedImages,
+        generationId: genId || undefined,
+      })
+      return res.data?.data?.message || null
+    } catch (error) {
+      console.error("Failed to persist assistant message:", error)
+      return null
+    }
   }
 
   // Queue a render: the placeholder is filled in by the polling effect above.
@@ -423,11 +533,19 @@ const StudioSection = ({ prompt, setPrompt, generate, isGenerating, generationSt
     // configured (or unreachable) the local keyword routing takes over.
     let decision = null
     let failure = null
+    let activeConversationId = conversationId
+    let savedUserMessageId = null
+    let savedAssistantMessageId = null
     try {
       const res = await api.post("/chat", {
         messages: history.map((item) => ({ role: item.role, content: item.text })),
+        conversationId: conversationId || undefined,
       })
       decision = res.data?.data || null
+      activeConversationId = decision?.conversationId || conversationId
+      savedUserMessageId = decision?.userMessageId || null
+      savedAssistantMessageId = decision?.assistantMessageId || null
+      if (activeConversationId) setConversationId(activeConversationId)
     } catch (err) {
       decision = null
       failure = err.response?.data?.error?.message || err.response?.data?.message || err.message
@@ -435,9 +553,17 @@ const StudioSection = ({ prompt, setPrompt, generate, isGenerating, generationSt
 
     setThinking(false)
 
+    // Keep the local turn in sync with the persisted row.
+    if (savedUserMessageId) {
+      setMessages((prev) =>
+        prev.map((item) => (item.id === userMessage.id ? { ...item, id: savedUserMessageId } : item)),
+      )
+    }
+
     if (decision?.configured) {
-      if (decision.reply) pushAssistant(decision.reply)
+      if (decision.reply) pushAssistant(decision.reply, savedAssistantMessageId)
       if (decision.imagePrompt) startGeneration(decision.imagePrompt)
+      loadConversations()
       return
     }
 
@@ -445,17 +571,28 @@ const StudioSection = ({ prompt, setPrompt, generate, isGenerating, generationSt
     if (failure) {
       if (isImageRequest(text)) {
         startGeneration(text)
+        loadConversations()
         return
       }
-      pushAssistant(`I couldn't reach the chat model: ${failure}`)
+      const reply = `I couldn't reach the chat model: ${failure}`
+      const local = pushAssistant(reply)
+      const saved = await persistAssistant(activeConversationId, { text: reply })
+      if (saved?.id) replaceMessageId(local.id, saved.id)
+      loadConversations()
       return
     }
 
     if (isImageRequest(text)) {
       startGeneration(text)
+      loadConversations()
       return
     }
-    pushAssistant(casualReply(text))
+
+    const reply = casualReply(text)
+    const local = pushAssistant(reply)
+    const saved = await persistAssistant(activeConversationId, { text: reply })
+    if (saved?.id) replaceMessageId(local.id, saved.id)
+    loadConversations()
   }
 
   // Fold the polled result back into the assistant message that asked for it.
@@ -486,8 +623,22 @@ const StudioSection = ({ prompt, setPrompt, generate, isGenerating, generationSt
         }
       }),
     )
+
+    // Persist the finished image turn so the conversation survives a reload.
+    if (done) {
+      const targetConversationId = useChatStore.getState().conversationId
+      persistAssistant(targetConversationId, {
+        text: "Here is what I made from your prompt.",
+        images,
+        generationId,
+      }).then((saved) => {
+        if (saved?.id) replaceMessageId(pendingImageId, saved.id)
+        loadConversations()
+      })
+    }
+
     setPendingImageId(null)
-  }, [pendingImageId, isGenerating, images, generationStatus, localError])
+  }, [pendingImageId, isGenerating, images, generationStatus, localError, generationId, loadConversations, replaceMessageId, setMessages])
 
   const copyMessage = async (message) => {
     try {
@@ -1061,6 +1212,7 @@ const FlowsSection = ({ onUseFlow }) => (
 
 const SettingsSection = () => {
   const { user, logout } = useAuth()
+  const navigate = useNavigate()
   const [prefs, setPrefs] = useState({
     autoEnhance: true,
     emailNotifications: false,
@@ -1137,7 +1289,11 @@ const SettingsSection = () => {
                 Session secured with JWT tokens
               </div>
               <button
-                onClick={() => logout()}
+                type="button"
+                onClick={async () => {
+                  await logout()
+                  navigate("/login")
+                }}
                 className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-red-500/30 text-xs font-bold text-red-600 hover:bg-red-500/10 transition-colors"
               >
                 <LogOut size={12} />
@@ -1159,6 +1315,7 @@ const StudioPage = ({
   generate,
   isGenerating,
   generationStatus,
+  generationId = null,
   images = [],
   models = [],
   selectedModelId = "",
@@ -1198,6 +1355,7 @@ const StudioPage = ({
             setSelectedModelId={setSelectedModelId}
             isGenerating={isGenerating}
             generationStatus={generationStatus}
+            generationId={generationId}
             images={images}
           />
         )

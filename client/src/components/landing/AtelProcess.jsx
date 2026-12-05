@@ -1,3 +1,5 @@
+import { Reveal, StaggerGroup, StaggerItem } from "../ui/reveal"
+
 const steps = [
   {
     phase: "01 // PHASE",
@@ -37,7 +39,7 @@ const AtelProcess = () => {
   return (
     <section className="w-full px-6 md:px-12 py-24 bg-obsidian border-t border-border">
       <div className="max-w-7xl mx-auto">
-        <div className="mb-16">
+        <Reveal className="mb-16">
           <span className="text-xs font-semibold tracking-[0.2em] uppercase text-purple">
             CREATIVE METHODOLOGY
           </span>
@@ -45,12 +47,13 @@ const AtelProcess = () => {
             FROM THOUGHT{" "}
             <span className="text-blue">TO FORM</span>.
           </h2>
-        </div>
+        </Reveal>
 
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-8">
+        <StaggerGroup className="grid grid-cols-1 md:grid-cols-4 gap-8" stagger={0.12}>
           {steps.map((step) => (
-            <div
+            <StaggerItem
               key={step.phase}
+              whileHover={{ y: -6, transition: { duration: 0.2, ease: "easeOut" } }}
               className={`flex flex-col border-t-2 ${step.borderColor} pt-6`}
             >
               <span className={`text-xs font-semibold ${step.phaseColor} tracking-wider uppercase`}>
@@ -62,9 +65,9 @@ const AtelProcess = () => {
               <p className="text-xs text-muted mt-3 leading-relaxed">
                 {step.description}
               </p>
-            </div>
+            </StaggerItem>
           ))}
-        </div>
+        </StaggerGroup>
       </div>
     </section>
   )

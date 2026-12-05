@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react"
 import { useNavigate } from "react-router-dom"
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion"
 import { ArrowUpRight, Frame, SendHorizontal } from "lucide-react"
+import { Reveal, StaggerGroup, StaggerItem } from "../ui/reveal"
 
 const IMAGE_POOL = [
   "/wall2.png",
@@ -88,18 +89,18 @@ const AtelDimensions = () => {
   return (
     <section id="dimensions" className="relative w-full overflow-hidden bg-obsidian py-24">
       <div className="mx-auto max-w-7xl px-6 md:px-12">
-        <div className="mb-12 text-center md:mb-16">
+        <Reveal className="mb-12 text-center md:mb-16">
           <h2 className="inline-flex items-start gap-2 text-4xl font-light tracking-tight text-foreground md:text-6xl">
             Image Agent
             <span className="mt-2 grid h-6 w-6 place-items-center rounded-md border border-white/20 text-white/60">
               <Frame size={13} />
             </span>
           </h2>
-        </div>
+        </Reveal>
 
         <div className="grid grid-cols-1 items-center gap-14 lg:grid-cols-[minmax(0,1fr)_360px] lg:gap-16">
           {/* Floating stage */}
-          <div className="relative h-[440px] sm:h-[520px] lg:h-[560px]">
+          <Reveal delay={0.05} y={18} className="relative h-[440px] sm:h-[520px] lg:h-[560px]">
             <div
               aria-hidden="true"
               className="pointer-events-none absolute inset-0 opacity-40"
@@ -169,10 +170,10 @@ const AtelDimensions = () => {
               </span>
               <SendHorizontal size={16} className="shrink-0 text-white/60" />
             </button>
-          </div>
+          </Reveal>
 
           {/* Copy column */}
-          <div className="lg:pl-2">
+          <Reveal delay={0.12} className="lg:pl-2">
             <h3 className="text-base font-semibold text-foreground">
               What Kivvi Image Agent Can Do?
             </h3>
@@ -184,14 +185,16 @@ const AtelDimensions = () => {
             </p>
 
             <div className="mt-6 border-t border-white/10 pt-6">
-              <button
+              <motion.button
                 type="button"
                 onClick={() => navigate("/studio")}
+                whileHover={reduceMotion ? undefined : { scale: 1.02, y: -1 }}
+                whileTap={reduceMotion ? undefined : { scale: 0.98 }}
                 className="flex w-full items-center justify-center gap-2 rounded-full bg-[#b3a3f4] px-5 py-3 text-sm font-medium text-[#14101f] transition-colors hover:bg-[#c2b5f7]"
               >
                 <span>Make Your Own</span>
                 <ArrowUpRight size={15} />
-              </button>
+              </motion.button>
             </div>
 
             <AnimatePresence mode="wait" initial={false}>
@@ -206,30 +209,38 @@ const AtelDimensions = () => {
                 {tab.blurb}
               </motion.p>
             </AnimatePresence>
-          </div>
+          </Reveal>
         </div>
 
         {/* Tabs */}
-        <div className="mt-12 flex flex-wrap items-center justify-center gap-2">
+        <StaggerGroup className="mt-12 flex flex-wrap items-center justify-center gap-2" stagger={0.06}>
           {TABS.map((item, index) => {
             const isActive = index === tabIndex
             return (
-              <button
-                key={item.key}
-                type="button"
-                onClick={() => setTabIndex(index)}
-                aria-pressed={isActive}
-                className={`rounded-full px-6 py-2.5 text-sm font-medium transition-colors ${
-                  isActive
-                    ? "bg-white text-black"
-                    : "bg-white/[0.06] text-white/70 hover:bg-white/10 hover:text-white"
-                }`}
-              >
-                {item.key}
-              </button>
+              <StaggerItem key={item.key}>
+                <button
+                  type="button"
+                  onClick={() => setTabIndex(index)}
+                  aria-pressed={isActive}
+                  className={`relative rounded-full px-6 py-2.5 text-sm font-medium transition-colors ${
+                    isActive
+                      ? "text-black"
+                      : "bg-white/[0.06] text-white/70 hover:bg-white/10 hover:text-white"
+                  }`}
+                >
+                  {isActive && (
+                    <motion.span
+                      layoutId="dimension-tab-active"
+                      className="absolute inset-0 rounded-full bg-white"
+                      transition={{ type: "spring", stiffness: 380, damping: 32 }}
+                    />
+                  )}
+                  <span className="relative z-10">{item.key}</span>
+                </button>
+              </StaggerItem>
             )
           })}
-        </div>
+        </StaggerGroup>
       </div>
     </section>
   )

@@ -1,5 +1,6 @@
 import { createContext, useContext, useEffect, useState } from "react"
 import api from "../services"
+import { useChatStore } from "../stores/ChatStore"
 
 /**
  * Auth context value structure
@@ -66,6 +67,7 @@ export const AuthProvider = ({ children }) => {
     if (data?.accessToken) {
       localStorage.setItem("accessToken", data.accessToken)
     }
+    useChatStore.getState().reset()
     setIsAuthenticated(true)
     setUser(data.user)
   }
@@ -95,6 +97,7 @@ export const AuthProvider = ({ children }) => {
       if (response.data?.data?.accessToken) {
         localStorage.setItem("accessToken", response.data.data.accessToken)
       }
+      useChatStore.getState().reset()
       setIsAuthenticated(true)
       setUser(response.data.data.user)
     } catch (error) {
@@ -103,14 +106,17 @@ export const AuthProvider = ({ children }) => {
   }
 
   const logout = async () => {
+    // Clear the local session first so the UI always reacts, even if the
+    // server call fails (expired cookie, offline, etc.).
+    localStorage.removeItem("accessToken")
+    useChatStore.getState().reset()
+    setIsAuthenticated(false)
+    setUser(null)
+
     try {
       await api.post("/auth/logout")
-      setIsAuthenticated(false)
-      setUser(null)
     } catch (error) {
       console.error("Logout error:", error)
-    } finally {
-      localStorage.removeItem("accessToken")
     }
   }
 

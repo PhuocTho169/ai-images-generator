@@ -51,11 +51,29 @@ const KivviHero = () => {
       className="relative overflow-hidden bg-obsidian px-6 pb-24 pt-32 md:pb-32 md:pt-40"
     >
       {/* Halftone aura behind the wordmark */}
-      <div
+      <motion.div
         aria-hidden="true"
+        animate={reduceMotion ? undefined : { opacity: [0.32, 0.5, 0.32] }}
+        transition={{ duration: 9, repeat: Infinity, ease: "easeInOut" }}
         className="pointer-events-none absolute left-1/2 top-[150px] h-[360px] w-[min(980px,94vw)] -translate-x-1/2 opacity-40 md:top-[180px] md:h-[420px]"
         style={HALFTONE}
       />
+
+      {/* Slow drifting glow for depth */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute left-1/2 top-24 -translate-x-1/2"
+      >
+        <motion.div
+          animate={
+            reduceMotion
+              ? undefined
+              : { x: [-36, 36, -36], y: [0, -22, 0], opacity: [0.35, 0.55, 0.35] }
+          }
+          transition={{ duration: 17, repeat: Infinity, ease: "easeInOut" }}
+          className="h-72 w-[min(720px,90vw)] rounded-full bg-gradient-to-r from-purple/25 via-blue/15 to-purple/25 blur-[120px]"
+        />
+      </div>
 
       <div className="relative mx-auto max-w-4xl text-center">
         <motion.div
@@ -145,12 +163,14 @@ const KivviHero = () => {
               </button>
             </div>
 
-            <button
+            <motion.button
               type="submit"
-              className="rounded-full bg-[#b3a3f4] px-6 py-2.5 text-sm font-semibold text-[#14101f] transition-colors hover:bg-[#c2b5f7]"
+              whileHover={reduceMotion ? undefined : { scale: 1.04, y: -1 }}
+              whileTap={reduceMotion ? undefined : { scale: 0.97 }}
+              className="rounded-full bg-[#b3a3f4] px-6 py-2.5 text-sm font-semibold text-[#14101f] shadow-[0_10px_30px_-12px_rgba(179,163,244,0.7)] transition-colors hover:bg-[#c2b5f7]"
             >
               Generate
-            </button>
+            </motion.button>
           </div>
         </motion.form>
 

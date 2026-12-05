@@ -29,6 +29,7 @@ model User {
   refreshTokens       RefreshToken[]
   generations         Generation[]
   galleryImages       GeneratedImage[] @relation("UserGalleryImages")
+  chatConversations   ChatConversation[]
 }
 
 model RefreshToken {
@@ -113,4 +114,35 @@ model GeneratedImage {
 
   generation        Generation @relation(fields: [generationId], references: [id])
   user              User? @relation("UserGalleryImages", fields: [userId], references: [id])
+}
+
+// A chat thread in the studio. Conversations are listed in the sidebar and
+// on the History page, newest activity first, like a chat app.
+model ChatConversation {
+  id                String              @id @default(uuid())
+  userId            String
+  title             String              @default("New conversation")
+  createdAt         DateTime            @default(now())
+  updatedAt         DateTime            @updatedAt
+
+  user              User                @relation(fields: [userId], references: [id], onDelete: Cascade)
+  messages          ChatMessage[]
+
+  @@index([userId, updatedAt])
+}
+
+// One turn in a conversation. `images` holds generated image URLs so a reply
+// can render its results again when the conversation is reopened.
+model ChatMessage {
+  id                String              @id @default(uuid())
+  conversationId    String
+  role              String              // "user" | "assistant"
+  content           String              @default("")
+  images            Json?
+  generationId      String?
+  createdAt         DateTime            @default(now())
+
+  conversation      ChatConversation   @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+
+  @@index([conversationId, createdAt])
 }

@@ -1,5 +1,6 @@
 import { useState } from "react"
 import { Link } from "react-router-dom"
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion"
 import { ChevronDown, Globe, Menu, Sparkles, X } from "lucide-react"
 import useActiveSection from "./useActiveSection"
 
@@ -15,6 +16,7 @@ const NAV_IDS = NAV.map((item) => item.id)
 
 const AtelHeader = () => {
   const active = useActiveSection(NAV_IDS)
+  const reduceMotion = useReducedMotion()
   const [mobileOpen, setMobileOpen] = useState(false)
 
   const scrollTo = (id) => {
@@ -24,7 +26,12 @@ const AtelHeader = () => {
   }
 
   return (
-    <header className="fixed inset-x-0 top-0 z-50 px-5 pt-5 md:px-8">
+    <motion.header
+      initial={reduceMotion ? false : { y: -28, opacity: 0 }}
+      animate={{ y: 0, opacity: 1 }}
+      transition={{ duration: 0.7, ease: [0.16, 1, 0.3, 1] }}
+      className="fixed inset-x-0 top-0 z-50 px-5 pt-5 md:px-8"
+    >
       <div className="relative mx-auto flex max-w-[1400px] items-center justify-between gap-3">
         {/* Wordmark */}
         <Link
@@ -39,7 +46,12 @@ const AtelHeader = () => {
         </Link>
 
         {/* Floating pill navigation */}
-        <nav className="pointer-events-auto absolute left-1/2 top-1/2 hidden -translate-x-1/2 -translate-y-1/2 items-center gap-1 rounded-full border border-white/10 bg-white/[0.045] px-2 py-2 backdrop-blur-xl md:flex">
+        <motion.nav
+          initial={reduceMotion ? false : { opacity: 0 }}
+          animate={{ opacity: 1 }}
+          transition={{ duration: 0.6, delay: 0.2 }}
+          className="pointer-events-auto absolute left-1/2 top-1/2 hidden -translate-x-1/2 -translate-y-1/2 items-center gap-1 rounded-full border border-white/10 bg-white/[0.045] px-2 py-2 backdrop-blur-xl md:flex"
+        >
           {NAV.map((item) => {
             const isActive = active === item.id
             return (
@@ -47,17 +59,24 @@ const AtelHeader = () => {
                 key={item.id}
                 type="button"
                 onClick={() => scrollTo(item.id)}
-                className={`rounded-full px-4 py-2 text-sm transition-colors duration-200 ${
+                className={`relative rounded-full px-4 py-2 text-sm transition-colors duration-200 ${
                   isActive
-                    ? "bg-white/10 text-white"
+                    ? "text-white"
                     : "text-white/55 hover:text-white"
                 }`}
               >
-                {item.label}
+                {isActive && (
+                  <motion.span
+                    layoutId="atel-nav-active"
+                    className="absolute inset-0 rounded-full bg-white/10"
+                    transition={{ type: "spring", stiffness: 380, damping: 32 }}
+                  />
+                )}
+                <span className="relative z-10">{item.label}</span>
               </button>
             )
           })}
-        </nav>
+        </motion.nav>
 
         {/* Actions */}
         <div className="flex shrink-0 items-center gap-3 md:gap-5">
@@ -80,7 +99,7 @@ const AtelHeader = () => {
 
           <Link
             to="/register"
-            className="inline-flex items-center gap-1.5 rounded-full bg-white px-4 py-2.5 text-sm font-semibold text-black transition-colors hover:bg-white/90"
+            className="inline-flex items-center gap-1.5 rounded-full bg-white px-4 py-2.5 text-sm font-semibold text-black transition-[transform,background-color] duration-200 hover:-translate-y-0.5 hover:bg-white/90 active:scale-95"
           >
             <Sparkles size={14} />
             <span>Start for free</span>
@@ -99,31 +118,39 @@ const AtelHeader = () => {
       </div>
 
       {/* Mobile navigation */}
-      {mobileOpen && (
-        <nav className="mx-auto mt-3 flex max-w-[1400px] flex-col gap-1 rounded-2xl border border-white/10 bg-black/80 p-2 backdrop-blur-xl md:hidden">
-          {NAV.map((item) => (
-            <button
-              key={item.id}
-              type="button"
-              onClick={() => scrollTo(item.id)}
-              className={`rounded-xl px-4 py-2.5 text-left text-sm transition-colors ${
-                active === item.id
-                  ? "bg-white/10 text-white"
-                  : "text-white/60 hover:text-white"
-              }`}
-            >
-              {item.label}
-            </button>
-          ))}
-          <Link
-            to="/login"
-            className="rounded-xl px-4 py-2.5 text-left text-sm text-white/60 hover:text-white sm:hidden"
+      <AnimatePresence>
+        {mobileOpen && (
+          <motion.nav
+            initial={reduceMotion ? false : { opacity: 0, y: -8, height: 0 }}
+            animate={{ opacity: 1, y: 0, height: "auto" }}
+            exit={reduceMotion ? undefined : { opacity: 0, y: -8, height: 0 }}
+            transition={{ duration: 0.25, ease: "easeOut" }}
+            className="mx-auto mt-3 flex max-w-[1400px] flex-col gap-1 overflow-hidden rounded-2xl border border-white/10 bg-black/80 p-2 backdrop-blur-xl md:hidden"
           >
-            Sign in
-          </Link>
-        </nav>
-      )}
-    </header>
+            {NAV.map((item) => (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => scrollTo(item.id)}
+                className={`rounded-xl px-4 py-2.5 text-left text-sm transition-colors ${
+                  active === item.id
+                    ? "bg-white/10 text-white"
+                    : "text-white/60 hover:text-white"
+                }`}
+              >
+                {item.label}
+              </button>
+            ))}
+            <Link
+              to="/login"
+              className="rounded-xl px-4 py-2.5 text-left text-sm text-white/60 hover:text-white sm:hidden"
+            >
+              Sign in
+            </Link>
+          </motion.nav>
+        )}
+      </AnimatePresence>
+    </motion.header>
   )
 }
 

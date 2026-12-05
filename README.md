@@ -1,359 +1,172 @@
-# AI Images Generator
+<div align="center">
 
-A complete AI Images Generator web application that allows users to generate AI images from text prompts using pretrained Stable Diffusion and FLUX models hosted on Google Colab.
+<img src="./client/public/logo.png" alt="Kivvi logo" width="120" />
 
-## Table of Contents
+# Kivvi — AI Creative Studio
 
-1. [Project Overview](#project-overview)
-2. [Technology Stack](#technology-stack)
-3. [Project Architecture](#project-architecture)
-4. [Folder Structure](#folder-structure)
-5. [Prerequisites](#prerequisites)
-6. [Installation](#installation)
-   - [Clone the Repository](#clone-the-repository)
-   - [Backend Setup](#backend-setup)
-   - [Frontend Setup](#frontend-setup)
-   - [Docker Setup](#docker-setup)
-   - [Google Colab Setup](#google-colab-setup)
-7. [Configuration](#configuration)
-8. [Database](#database)
-9. [AI Models](#ai-models)
-10. [Themes](#themes)
-11. [API Documentation](#api-documentation)
-12. [Usage](#usage)
-13. [Troubleshooting](#troubleshooting)
+### Turn words into stunning AI artwork.
 
-## Project Overview
+A full-stack AI image generator powered by **Stable Diffusion** and **FLUX** running on **Google Colab**, with a cinematic React studio, a Kivvi chat assistant, gallery, and generation history.
 
-The AI Images Generator is a full-stack web application that enables users to create stunning AI-generated images using advanced diffusion models (Stable Diffusion and FLUX) through a modern web interface. The system architecture follows a three-layer design:
+[![React](https://img.shields.io/badge/React-18-61DAFB?logo=react&logoColor=black&style=for-the-badge)](https://react.dev)
+[![Vite](https://img.shields.io/badge/Vite-5-646CFF?logo=vite&logoColor=white&style=for-the-badge)](https://vitejs.dev)
+[![Tailwind CSS](https://img.shields.io/badge/Tailwind-3-06B6D4?logo=tailwindcss&logoColor=white&style=for-the-badge)](https://tailwindcss.com)
+[![Node.js](https://img.shields.io/badge/Node.js-20+-339933?logo=nodedotjs&logoColor=white&style=for-the-badge)](https://nodejs.org)
+[![Express](https://img.shields.io/badge/Express-4-000000?logo=express&logoColor=white&style=for-the-badge)](https://expressjs.com)
+[![PostgreSQL](https://img.shields.io/badge/PostgreSQL-15-4169E1?logo=postgresql&logoColor=white&style=for-the-badge)](https://www.postgresql.org)
+[![Prisma](https://img.shields.io/badge/Prisma-5-2D3748?logo=prisma&logoColor=white&style=for-the-badge)](https://www.prisma.io)
+[![Docker](https://img.shields.io/badge/Docker-Ready-2496ED?logo=docker&logoColor=white&style=for-the-badge)](https://www.docker.com)
 
-- **Client (React)**: User interface for landing page, authentication, generation studio, gallery, and profile management
-- **Backend (Node.js/Express)**: API gateway handling authentication, business logic, ComfyUI communication, and database operations
-- **AI Inference (Google Colab)**: GPU-accelerated AI model execution using ComfyUI and Ngrok tunnels
+</div>
 
-**Key Features:**
-- User authentication (Sign In/Sign Up)
-- AI image generation with multiple models and themes
-- Protected generation studio with theme and model selection
-- Image gallery and generation history
-- Docker deployment support
-- Google Colab integration for GPU inference
-- Ngrok tunneling for public API access
+---
 
-## Technology Stack
+<div align="center">
+  <img src="./client/public/banner1.png" alt="Kivvi showcase" width="100%" />
+</div>
 
-### Frontend
-- **React** (JSX, function components + hooks)
-- **Vite** for development server and building
-- **React Router DOM** for routing
-- **Axios** for API communication
-- **Tailwind CSS** for styling (custom "Narravo Atelier" brand palette)
-- **Zustand** for lightweight client state
-- **Framer Motion** for animations (available, used sparingly)
+## 📖 Table of Contents
 
-### Backend
-- **Node.js** with **Express.js**
-- **TypeScript** for type safety
-- **PostgreSQL** database
-- **Prisma ORM** for database access
-- **Joi** for request validation
-- **JWT Authentication** with refresh tokens
-- **bcrypt** for password hashing
-- **Winston** for structured logging
-- **Helmet** for security headers
+- [✨ Overview](#-overview)
+- [🚀 Features](#-features)
+- [🏗️ Architecture](#️-architecture)
+- [🧰 Tech Stack](#-tech-stack)
+- [📋 Prerequisites](#-prerequisites)
+- [⚙️ Installation](#️-installation)
+- [🔐 Configuration](#-configuration)
+- [🐳 Docker Deployment](#-docker-deployment)
+- [☁️ Google Colab AI Setup](#️-google-colab-ai-setup)
+- [🗄️ Database](#️-database)
+- [🎨 AI Models](#-ai-models)
+- [🖼️ Themes](#️-themes)
+- [🤖 Kivvi Chat Assistant](#-kivvi-chat-assistant)
+- [📡 API Reference](#-api-reference)
+- [🎯 Usage](#-usage)
+- [📸 Gallery](#-gallery)
+- [🛠️ Troubleshooting](#️-troubleshooting)
+- [🤝 Contributing](#-contributing)
+- [📄 License](#-license)
 
-### AI Infrastructure
-- **Google Colab** for GPU computation
-- **Python** with PyTorch
-- **ComfyUI** for workflow management
-- **Ngrok** for HTTPS tunneling
-- **Safetensors** for model files
+## ✨ Overview
 
-### Infrastructure
-- **Docker** and **Docker Compose**
-- **Environment Variables** (.env files)
+**Kivvi** is a complete AI image generation platform with a polished, editorial-style interface. Users describe what they want in natural language, pick a model and style, and receive high-quality generated images — all backed by GPU inference running for free on Google Colab.
 
-## Project Architecture
+The system is split into three clear layers:
 
-The application follows a clean three-layer architecture with strict separation of concerns:
+| Layer | Responsibility |
+| --- | --- |
+| 🖥️ **Client (React)** | Landing page, authentication, generation studio, chat assistant, gallery, history, profile |
+| ⚙️ **Backend (Node.js / Express)** | Auth, validation, business logic, ComfyUI orchestration, PostgreSQL, image proxy |
+| 🎨 **AI Inference (Google Colab)** | ComfyUI workflows, model loading, GPU-accelerated generation, tunnel exposure |
 
-### Layer 1: Client (React)
-- Landing Page rendering
-- Authentication interfaces (Login/Register)
-- AI Generator Studio
-- Prompt input and configuration
-- Model and theme selection
-- Generation progress tracking
-- Generated image preview
-- Image gallery
-- Generation history
-- User profile
+## 🚀 Features
 
-### Layer 2: Backend (Node.js/Express)
-- Authentication and authorization
-- User management
-- Request validation (Joi)
-- Business logic (services)
-- Model configuration management
-- AI generation job management
-- ComfyUI API communication
-- PostgreSQL database operations
-- Error handling and logging
+- 🔐 **Authentication** — Email/password with JWT access + refresh tokens, plus **Google Sign-In**
+- 🎨 **AI Generation Studio** — Prompt, negative prompt, resolution, model selection, live status polling
+- 🧠 **Kivvi Chat Assistant** — Conversational assistant that can turn a sentence into an image prompt
+- 🖼️ **Multiple Models** — FLUX.1 Dev and a curated set of Stable Diffusion 1.5 checkpoints
+- 🌌 **5 Artistic Themes** — Anime, Cinematic, Realistic, Fantasy, Digital Art
+- 📚 **Gallery & History** — Browse, filter, download, delete, and regenerate previous work
+- 👤 **Profile Management** — Update account details and change password
+- 🔒 **Secure by Default** — Helmet, rate limiting, Joi/Zod validation, bcrypt, httpOnly refresh cookies
+- 🐳 **Docker Ready** — One-command stack with PostgreSQL, backend, and frontend
+- ☁️ **Free GPU Inference** — Google Colab + ComfyUI + ngrok/cloudflared tunnel
 
-### Layer 3: AI Inference (Google Colab)
-- ComfyUI workflow execution
-- Model loading and configuration
-- Text encoder and VAE management
-- GPU-accelerated image generation
-- Ngrok HTTPS tunnel exposure
-
-## Folder Structure
+## 🏗️ Architecture
 
 ```
-ai-images-generator/
-├── client/                    # React frontend
-│   ├── index.html             # Vite entry (loads brand fonts: Space Grotesk, Material Symbols)
-│   ├── tailwind.config.cjs    # Tailwind config — Narravo Atelier brand palette
-│   ├── src/
-│   │   ├── index.css          # Design tokens + shared component classes
-│   │   ├── App.jsx            # Authenticated app shell (fixed header, footer, outlet)
-│   │   ├── main.jsx           # Entry point
-│   │   ├── routes.jsx         # Router definitions (createBrowserRouter)
-│   │   ├── pages/             # Page components
-│   │   │   ├── LandingPage.jsx    # Narravo Atelier marketing landing
-│   │   │   ├── LoginPage.jsx      # Two-step login (email → password)
-│   │   │   ├── RegisterPage.jsx
-│   │   │   ├── GeneratorPage.jsx  # Studio: themes, models, settings, preview
-│   │   │   ├── GalleryPage.jsx    # Private image archive
-│   │   │   ├── HistoryPage.jsx    # Generation process log
-│   │   │   └── ProfilePage.jsx    # Account, security, settings
-│   │   ├── components/
-│   │   │   └── landing/       # Narravo section components (header, hero,
-│   │   │                      #   archive, dimensions, models, process,
-│   │   │                      #   studio, CTAs, footer)
-│   │   ├── contexts/          # AuthContext (JWT session)
-│   │   ├── services/          # Axios API client
-│   │   ├── stores/            # Zustand stores
-│   │   ├── constants/         # Static constants
-│   │   ├── hooks/             # Custom React hooks
-│   │   ├── types/             # Shared types/constants
-│   │   └── utils/             # Utility functions
-│   ├── .env.example           # Client environment variables
-│   ├── Dockerfile             # Frontend Docker file
-│   └── package.json           # Client dependencies
-│
-├── server/                   # Node.js backend
-│   ├── prisma/               # Prisma ORM
-│   │   ├── schema.prisma     # Database schema
-│   │   ├── migrations/       # Database migrations
-│   │   └── seed.ts           # Seed data
-│   ├── src/
-│   │   ├── config/           # Configuration files
-│   │   │   ├── env.config.ts
-│   │   │   ├── cors.config.ts
-│   │   │   ├── jwt.config.ts
-│   │   │   ├── ai.config.ts
-│   │   │   └── app.config.ts
-│   │   ├── controllers/      # HTTP controllers
-│   │   │   ├── auth.controller.ts
-│   │   │   ├── user.controller.ts
-│   │   │   ├── model.controller.ts
-│   │   │   ├── generation.controller.ts
-│   │   │   ├── gallery.controller.ts
-│   │   │   └── history.controller.ts
-│   │   ├── services/         # Business logic services
-│   │   │   ├── auth.service.ts
-│   │   │   ├── user.service.ts
-│   │   │   ├── model.service.ts
-│   │   │   ├── generation.service.ts
-│   │   │   ├── comfyui.service.ts
-│   │   │   ├── image.service.ts
-│   │   │   ├── gallery.service.ts
-│   │   │   └── history.service.ts
-│   │   ├── middlewares/      # Express middlewares
-│   │   │   ├── auth.middleware.ts
-│   │   │   ├── error.middleware.ts
-│   │   │   ├── validate.middleware.ts
-│   │   │   ├── rate-limit.middleware.ts
-│   │   │   ├── async-handler.middleware.ts
-│   │   │   └── not-found.middleware.ts
-│   │   ├── validator/        # Joi validation schemas
-│   │   │   ├── auth.validator.ts
-│   │   │   ├── user.validator.ts
-│   │   │   ├── generation.validator.ts
-│   │   │   └── common.validator.ts
-│   │   ├── errors/           # Custom error classes
-│   │   │   ├── AppError.ts
-│   │   │   ├── BadRequestError.ts
-│   │   │   ├── UnauthorizedError.ts
-│   │   │   ├── ForbiddenError.ts
-│   │   │   ├── NotFoundError.ts
-│   │   │   ├── ConflictError.ts
-│   │   │   ├── ValidationError.ts
-│   │   │   ├── DatabaseError.ts
-│   │   │   └── AIServiceError.ts
-│   │   ├── database/         # Database utilities
-│   │   │   ├── prisma.ts
-│   │   │   └── database.utils.ts
-│   │   ├── utils/            # Helper utilities
-│   │   ├── types/            # Type definitions
-│   │   ├── app.ts            # Express app setup
-│   │   └── server.ts         # Server entry point
-│   ├── .env.example          # Server environment variables
-│   ├── Dockerfile            # Backend Docker file
-│   └── package.json          # Server dependencies
-│
-├── infrastructure/           # Docker and deployment configs
-│
-├── ai-infusion/            # Google Colab AI inference
-│   ├── colab/                # Colab setup scripts
-│   │   ├── setup.py
-│   │   ├── start_comfyui.py
-│   │   ├── start_ngrok.py
-│   │   └── README.md
-│   └── workflows/            # ComfyUI workflow JSON files
-│       ├── flux_dev.json
-│       ├── sd15.json
-│       └── sdxl.json
-│   └── model-manifest.json   # Model configuration manifest
-│
-├── .gitignore              # Git ignore file
-├── pnpm-workspace.yaml     # pnpm workspace configuration
-├── package.json            # Root package.json
-└── README.md               # Project documentation
-
+┌────────────────────┐        HTTPS / JSON        ┌────────────────────┐
+│   React + Vite     │  ───────────────────────▶  │  Express Backend   │
+│   (Kivvi Studio)   │  ◀───────────────────────  │  /api/v1/*         │
+└────────────────────┘                            └─────────┬──────────┘
+                                                            │
+                                       ┌────────────────────┼────────────────────┐
+                                       │                    │                    │
+                                 ┌─────▼─────┐      ┌───────▼───────┐   ┌────────▼────────┐
+                                 │ PostgreSQL│      │  ComfyUI API  │   │  Gemini Chat    │
+                                 │  (Prisma) │      │ (Colab + GPU) │   │  (OpenAI-compat)│
+                                 └───────────┘      └───────────────┘   └─────────────────┘
 ```
-#### Client Design System — "Narravo Atelier"
 
-The client uses a single light "editorial gallery" theme. Design tokens live in
-`client/tailwind.config.cjs` (colors) and `client/src/index.css` (CSS variables
-and shared component classes).
+**Generation flow:** `PENDING → QUEUED → PROCESSING → COMPLETED` (or `FAILED` / `CANCELLED`). The client polls the status endpoint, and finished images are served through the backend image proxy.
 
-**Brand palette (Tailwind color keys):**
+## 🧰 Tech Stack
 
-| Token        | Hex       | Usage                              |
-|--------------|-----------|------------------------------------|
-| `blue`       | `#5267F5` | Primary accent (DEFAULT) + `deep` |
-| `purple`     | `#8055E8` | Secondary accent (DEFAULT) + `deep` |
-| `charcoal`   | `#171827` | Headings / primary text           |
-| `muted`      | `#686B80` | Body text                         |
-| `subtle`     | `#999BAA` | Captions / tertiary text          |
-| `border`     | `#E8E8F0` | Hairline borders                  |
-| `lavender`   | `#F1EDFF` | Tinted backgrounds / badges       |
-| `light-blue` | `#E8EDFF` | Tinted backgrounds                |
-| `surface`    | `#F7F8FC` | Alternate section background      |
+**Frontend**
+`React 18` · `Vite` · `React Router` · `Axios` · `Tailwind CSS` · `Zustand` · `Framer Motion` · `React Hook Form` · `Zod` · `Lucide` icons
 
-**Font:** Space Grotesk (Google Fonts, loaded in `client/index.html`).
-Icons: Google Material Symbols Outlined (also loaded in `index.html`).
+**Backend**
+`Node.js` · `Express` · `Prisma ORM` · `PostgreSQL` · `JWT` · `bcrypt` · `Helmet` · `express-rate-limit` · `Pino` · `Zod`
 
-**Shared component classes (index.css `@layer components`):**
+**AI & Infrastructure**
+`Google Colab` · `ComfyUI` · `PyTorch` · `Safetensors` · `ngrok` / `cloudflared` · `Docker` + `Docker Compose`
 
-- `.btn`, `.btn-primary`, `.btn-secondary`, `.btn-ghost` — buttons (rounded-sm, uppercased letterspaced labels)
-- `.panel` — white card with hairline border + soft shadow
-- `.field-label`, `.field-input` — form fields
-- `.badge`, `.eyebrow`, `.section-title` — typographic accents
-- `.nav-link` — uppercase letterspaced navigation links
+## 📋 Prerequisites
 
-All pages auth (Login, Register, Studio, Gallery, History, Profile) and the
-authenticated shell (`App.jsx`) reuse these classes so the whole app matches
-the landing page.
+| Requirement | Version |
+| --- | --- |
+| 🟢 Node.js | v20 or higher |
+| 📦 pnpm | v8 or higher |
+| 🐘 PostgreSQL | v15 or higher (or Docker) |
+| 🐳 Docker + Compose | Optional, recommended |
+| ☁️ Google Colab account | For AI inference |
+| 🔑 Google OAuth Client ID | For Google Sign-In (optional) |
+| 🧠 Gemini API key | For the chat assistant (optional) |
 
-## Prerequisites
+## ⚙️ Installation
 
-Before running the application, ensure you have the following installed:
-
-- **Node.js** v20 or higher
-- **pnpm** v8 or higher (package manager)
-- **PostgreSQL** v15 or higher (or Docker)
-- **Google Colab** account (for AI inference)
-- **Git** for version control
-
-### Python Dependencies (for Colab)
-- Python 3.10+
-- PyTorch with CUDA support
-- Transformers
-- Diffusers
-- NumPy
-- Pillow
-
-## Installation
-
-### 1. Clone the Repository
+### 1. Clone the repository
 
 ```bash
-git clone https://github.com/your-username/ai-images-generator.git
+git clone https://github.com/PhuocTho169/ai-images-generator.git
 cd ai-images-generator
 ```
 
-### 2. Backend Setup
+### 2. Install dependencies (pnpm workspace)
 
 ```bash
-# Install root dependencies
 pnpm install
+```
 
-# Install server dependencies
+### 3. Configure the server
+
+```bash
 cd server
-pnpm install
-
-# Set up environment variables
 cp .env.example .env
-# Edit .env with your configuration
+# Edit .env with your database, JWT secrets, Colab tunnel URL, and API keys
+```
 
-# Run database migrations
+### 4. Set up the database
+
+```bash
+# Create tables
 pnpm prisma migrate dev --name init
 
-# Start the server
-pnpm dev
+# Seed 6 AI models and 5 themes
+pnpm prisma db seed
 ```
 
-### 3. Frontend Setup
+### 5. Start the backend
 
 ```bash
-# Install client dependencies (already in workspace)
+pnpm dev
+# → http://localhost:5000
+```
+
+### 6. Start the frontend
+
+```bash
 cd ../client
-pnpm install
-
-# Start the development server
+cp .env.example .env   # if present
 pnpm dev
+# → http://localhost:5173
 ```
 
-The frontend will be available at `http://localhost:5173` and the backend at `http://localhost:5000`.
+> 💡 The Vite dev server proxies `/api` to the backend, so the frontend works on both `localhost` and tunnel domains.
 
-### 4. Docker Setup
+## 🔐 Configuration
 
-```bash
-# Start all services with Docker Compose
-docker-compose up -d
-
-# View logs
-docker-compose logs -f
-
-# Stop services
-docker-compose down
-```
-
-### 5. Google Colab Setup
-
-1. Open Google Colab and create a new notebook
-2. Upload the Colab setup scripts from `infrastructure/ai-infusion/colab/`
-3. Run the setup script:
-   ```python
-   %run infrastructure/ai-infusion/colab/setup.py
-   ```
-4. Or use the individual scripts:
-   - `setup.py` - Complete setup (GPU check, dependencies, ComfyUI, Ngrok)
-   - `start_comfyui.py` - Start ComfyUI server
-   - `start_ngrok.py` - Start Ngrok tunnel
-
-5. After setup, note the Ngrok URL and update the `COMFYUI_BASE_URL` in your server `.env` file
-
-## Configuration
-
-### Environment Variables
-
-Create `.env` files in both the server and client directories.
-
-#### Server (.env)
+### Server — `server/.env`
 
 ```env
 # Application
@@ -372,380 +185,266 @@ JWT_REFRESH_EXPIRES_IN=7d
 # Application URLs
 CLIENT_URL=http://localhost:5173
 
-# AI Infrastructure
-COMFYUI_BASE_URL=https://your-ngrok-url.ngrok-free.app
+# Google Sign-In (optional)
+GOOGLE_CLIENT_ID=your-google-client-id.apps.googleusercontent.com
+
+# AI Infrastructure — paste only the ComfyUI tunnel URL
+COMFYUI_BASE_URL=https://your-tunnel-url.ngrok-free.app
 COMFYUI_API_TIMEOUT=120000
 IMAGE_STORAGE_PATH=./storage/images
 
-# Ngrok (configured on Colab, not exposed to Node.js)
-NGROK_AUTHTOKEN=your_ngrok_auth_token
+# Kivvi chat assistant (optional — falls back to keyword routing when empty)
+GEMINI_API_KEY=
+GEMINI_MODEL=gemini-3.5-flash-lite
+LLM_API_TIMEOUT=45000
 ```
 
-#### Client (.env.example)
+### Client — `client/.env`
 
 ```env
-VITE_API_URL=http://localhost:5000/api/v1
+VITE_API_URL=/api/v1
+VITE_GOOGLE_CLIENT_ID=your-google-client-id.apps.googleusercontent.com
 ```
 
-### Configuration Files
+> ⚠️ **Never commit `.env` files or secrets.** Use strong random values for JWT secrets.
 
-The server has separate configuration modules:
+## 🐳 Docker Deployment
 
-- **env.config.ts** - Validates and exports all environment variables
-- **cors.config.ts** - CORS configuration
-- **jwt.config.ts** - JWT token generation and verification
-- **ai.config.ts** - AI inference configuration
-- **app.config.ts** - Application settings
+The easiest way to run the entire stack:
 
-## Database
+```bash
+# Start PostgreSQL + backend + frontend
+docker-compose up -d
 
-The application uses PostgreSQL with Prisma ORM. The schema includes the following entities:
+# Follow logs
+docker-compose logs -f
 
-### User
-- id (UUID, primary key)
-- username (String, unique)
-- email (String, unique)
-- passwordHash (String, hashed with bcrypt)
-- avatar (String, default avatar URL)
-- createdAt/updatedAt timestamps
+# Stop everything
+docker-compose down
+```
 
-### RefreshToken
-- id (UUID, primary key)
-- userId (UUID, foreign key to User)
-- tokenHash (String, hashed refresh token)
-- expiresAt (DateTime)
-- revokedAt (DateTime, optional)
-- createdAt timestamp
+| Service | URL / Port |
+| --- | --- |
+| 🖥️ Frontend | http://localhost:5173 |
+| ⚙️ Backend | http://localhost:5000 |
+| 🐘 PostgreSQL | localhost:5435 (mapped from 5432) |
 
-### AIModel
-- id (UUID, primary key)
-- name (String)
-- slug (String, unique)
-- description (String)
-- architecture ("FLUX", "SD15", "SDXL")
-- modelType ("checkpoint", "loras")
-- checkpointFilename (String)
-- previewImage (String, optional)
-- isActive (Boolean)
-- createdAt/updatedAt timestamps
+> The backend reads all app settings from `server/.env`. `COMFYUI_BASE_URL` must point to your running Colab tunnel.
 
-### Theme
-- id (UUID, primary key)
-- name (String)
-- slug (String, unique)
-- description (String)
-- previewImage (String)
-- defaultModelId (UUID, foreign key to AIModel)
-- isActive (Boolean)
-- createdAt/updatedAt timestamps
+## ☁️ Google Colab AI Setup
 
-### Generation
-- id (UUID, primary key)
-- userId (UUID, foreign key to User)
-- modelId (UUID, foreign key to AIModel)
-- themeId (UUID, foreign key to Theme, optional)
-- prompt (String)
-- negativePrompt (String, optional)
-- width (Int)
-- height (Int)
-- steps (Int)
-- cfgScale (Float)
-- seed (String, optional)
-- status (GenerationStatus enum)
-- errorMessage (String, optional)
-- comfyPromptId (String, optional)
-- createdAt/completedAt timestamps
+1. Open [Google Colab](https://colab.research.google.com/) and create a new notebook with a **GPU runtime**.
+2. Upload the scripts from `infrastructure/ai-infusion/colab/`.
+3. Run the complete setup (GPU check → dependencies → ComfyUI → tunnel):
 
-### GeneratedImage
-- id (UUID, primary key)
-- generationId (UUID, foreign key to Generation)
-- imageUrl (String, URL to stored image)
-- thumbnailUrl (String, optional)
-- filename (String)
-- width (Int)
-- height (Int)
-- createdAt timestamp
+```python
+%run infrastructure/ai-infusion/colab/setup.py
+```
 
-### GenerationStatus Enum
-- PENDING
-- QUEUED
-- PROCESSING
-- COMPLETED
-- FAILED
-- CANCELLED
+4. Or run the pieces individually:
 
-### Relationships
-- User has many RefreshTokens, Generations, and GeneratedImages
-- AIModel has many Generations
-- Theme has many Generations and one default AIModel
-- Generation belongs to User, Model, and optionally Theme
-- GeneratedImage belongs to Generation
+| Script | Purpose |
+| --- | --- |
+| `setup.py` | Full setup: GPU check, dependencies, ComfyUI, tunnel |
+| `start_comfyui.py` | Start the ComfyUI server |
+| `start_ngrok.py` | Open a public HTTPS tunnel |
 
-### Indexes and Constraints
-- Unique constraints on User.email and User.username
-- Foreign key relationships with cascading rules
-- Indexes on Generation.status, Generation.userId, and GeneratedImage.generationId
+5. Copy the public tunnel URL into `COMFYUI_BASE_URL` in `server/.env`, then restart the backend.
 
-## AI Models
+## 🗄️ Database
 
-The application supports the following pretrained models:
+PostgreSQL with Prisma ORM. Core entities:
 
-### Checkpoint Models
-1. **flux1-dev-fp8** - FLUX.1 Dev FP8 (11.08 GB) - Architecture: FLUX
-2. **dreamshaper_8** - DreamShaper 8 (1.99 GB) - Architecture: SD15
-3. **counterfeit-v2.5** - Counterfeit v2.5 (7.17 GB) - Architecture: SD15
-4. **epicrealism_naturalSinRC1VAE** - EpicRealism Natural (1.99 GB) - Architecture: SD15
-5. **a-zovya-rpg-v4-vae** - A-Zovya RPG v4 (5.28 GB) - Architecture: SD15
-6. **realistic-vision-v5** - Realistic Vision v5 (3.97 GB) - Architecture: SD15
+| Model | Description |
+| --- | --- |
+| **User** | Account with unique username/email, optional Google ID, hashed password |
+| **RefreshToken** | Hashed refresh token with expiry and revocation |
+| **AiModel** | Checkpoint metadata (name, slug, architecture, filename, preview) |
+| **Theme** | Artistic style with preview image and default model |
+| **Generation** | A generation job: prompt, settings, status, timestamps |
+| **GeneratedImage** | Output image belonging to a generation and optionally a user's gallery |
 
-### Text Encoders
-- clip_1.safetensors - CLIP text encoder
-- t5xxl_fp8_e4m3fn.safetensors - T5XXL FP8 text encoder
+**Status enum:** `PENDING` · `QUEUED` · `PROCESSING` · `COMPLETED` · `FAILED` · `CANCELLED`
 
-### VAE
-- ae.safetensors - VAE model
+**Relationships:** a User has many refresh tokens and generations; a Theme has a default model; a Generation belongs to a User, a Model, and optionally a Theme; a GeneratedImage belongs to a Generation.
 
-### Model Manifest
+## 🎨 AI Models
 
-The model-manifest.json maps model IDs to checkpoint filenames and compatible workflows:
+| Model | Architecture | Size | Best For |
+| --- | --- | --- | --- |
+| **FLUX.1 Dev FP8** | FLUX | ~11.1 GB | Cinematic, digital art, fantasy |
+| **DreamShaper 8** | SD 1.5 | ~2.0 GB | Versatile photo & art |
+| **Counterfeit v2.5** | SD 1.5 | ~7.2 GB | Anime & illustration |
+| **Realistic Vision v5** | SD 1.5 | ~4.0 GB | Photorealism |
+| **EpicRealism Natural** | SD 1.5 | ~2.0 GB | Natural, organic styles |
+| **A-Zovya RPG v4** | SD 1.5 | ~5.3 GB | RPG & fantasy art |
 
+Text encoders: `clip_1.safetensors`, `t5xxl_fp8_e4m3fn.safetensors` · VAE: `ae.safetensors`
+
+Model-to-workflow mappings live in `infrastructure/ai-infusion/model-manifest.json` and are seeded into the database.
+
+## 🖼️ Themes
+
+| Theme | Description | Suggested Models |
+| --- | --- | --- |
+| 🌸 **Anime** | Japanese anime and manga illustrations | Counterfeit v2.5, DreamShaper 8 |
+| 🎬 **Cinematic** | Dramatic lighting and movie stills | FLUX.1 Dev, DreamShaper 8 |
+| 📷 **Realistic** | Lifelike daily-life photography | Realistic Vision v5, EpicRealism, FLUX.1 Dev |
+| 🐉 **Fantasy** | Magical worlds and creatures | A-Zovya RPG, DreamShaper 8 |
+| 🎨 **Digital Art** | Concept art and stylized characters | DreamShaper 8, FLUX.1 Dev |
+
+Each theme carries a preview image, a default model, and suggested positive/negative prompt modifiers. The studio auto-selects a compatible model but lets the user override it.
+
+## 🤖 Kivvi Chat Assistant
+
+Kivvi is the studio's built-in assistant, backed by **Gemini** through an OpenAI-compatible endpoint:
+
+- 💬 Answers normal conversation, ideas, and troubleshooting in the user's language
+- 🖌️ When the user wants a picture, it emits a rich English image prompt that is forwarded to ComfyUI
+- 🔁 Falls back to built-in keyword routing when `GEMINI_API_KEY` is empty, so the app works without a key
+
+## 📡 API Reference
+
+Base URL: `/api/v1` · All responses follow a consistent envelope.
+
+**Success**
 ```json
-{
-  "models": [
-    {
-      "id": "flux1-dev-fp8",
-      "name": "FLUX.1 Dev FP8",
-      "architecture": "FLUX",
-      "checkpoint": "flux1-dev-fp8.safetensors",
-      "workflow": "flux_dev.json",
-      "text_encoders": ["clip_1.safetensors", "t5xxl_fp8_e4m3fn.safetensors"],
-      "vae": "ae.safetensors",
-      "supported_themes": ["cinematic", "digital-art", "fantasy"]
-    }
-    // ... other models
-  ]
-}
+{ "success": true, "message": "Generation created successfully", "data": { "id": "...", "status": "QUEUED" } }
 ```
 
-## Themes
-
-The application supports the following artistic themes:
-
-### 8.1 Anime
-- **Description**: Japanese anime-inspired artwork, manga illustrations
-- **Suggested Models**: Counterfeit v2.5, other anime models
-- **Supported Architectures**: SD15
-
-### 8.2 Cinematic
-- **Description**: Cinematic compositions, dramatic lighting, professional movie stills
-- **Suggested Models**: FLUX.1 Dev FP8, DreamShaper 8
-- **Supported Architectures**: FLUX, SD15
-
-### 8.3 Realistic / Everyday Life
-- **Description**: Realistic daily-life photography, natural human expressions
-- **Suggested Models**: Realistic Vision v5, EpicRealism Natural Sin RC1, FLUX.1 Dev FP8
-- **Supported Architectures**: SD15, FLUX
-
-### 8.4 Fantasy
-- **Description**: Fantasy environments, magical creatures, medieval worlds
-- **Suggested Models**: A-Zovya RPG, DreamShaper 8
-- **Supported Architectures**: SD15
-
-### 8.5 Digital Art
-- **Description**: Concept art, digital illustrations, stylized characters
-- **Suggested Models**: DreamShaper 8, FLUX.1 Dev FP8
-- **Supported Architectures**: SD15, FLUX
-
-Each theme includes:
-- Theme ID and name
-- Description
-- Preview image
-- Default model
-- Suggested positive prompt modifiers
-- Suggested negative prompt modifiers
-- Supported model architectures
-
-Theme selection automatically suggests an appropriate model, but users can manually change the model.
-
-## API Documentation
-
-The application provides a RESTful API at `/api/v1/`. All responses follow a consistent JSON structure:
-
-### Success Response
+**Error**
 ```json
-{
-  "success": true,
-  "message": "Generation created successfully",
-  "data": {
-    "id": "...",
-    "status": "QUEUED"
-  }
-}
+{ "success": false, "message": "AI inference service is unavailable", "error": { "code": "AI_SERVICE_UNAVAILABLE" } }
 ```
 
-### Error Response
-```json
-{
-  "success": false,
-  "message": "AI inference service is unavailable",
-  "error": {
-    "code": "AI_SERVICE_UNAVAILABLE"
-  }
-}
-```
+### 🔐 Auth
+| Method | Endpoint | Description |
+| --- | --- | --- |
+| `POST` | `/auth/register` | Register a new user |
+| `POST` | `/auth/login` | Log in |
+| `POST` | `/auth/google` | Sign in with Google |
+| `POST` | `/auth/refresh` | Refresh the access token |
+| `POST` | `/auth/logout` | Log out |
+| `GET` | `/auth/me` | Get the current user |
 
-### Authentication Endpoints
+### 👤 User
+| Method | Endpoint | Description |
+| --- | --- | --- |
+| `GET` | `/user/me` | Get profile |
+| `PATCH` | `/user/me` | Update profile |
+| `PATCH` | `/user/me/password` | Change password |
 
-| Endpoint | Method | Description |
-|----------|--------|-------------|
-| `/api/v1/auth/register` | POST | Register new user |
-| `/api/v1/auth/login` | POST | Login user |
-| `/api/v1/auth/refresh` | POST | Refresh access token |
-| `/api/v1/auth/logout` | POST | Logout user |
-| `/api/v1/auth/me` | GET | Get current user |
+### 🎨 Models & Themes
+| Method | Endpoint | Description |
+| --- | --- | --- |
+| `GET` | `/model` | List all models |
+| `GET` | `/model/:modelId` | Get model by ID |
+| `GET` | `/model/slug/:slug` | Get model by slug |
+| `PATCH` | `/model/:modelId/status` | Toggle model active status |
+| `GET` | `/theme` | List all themes |
+| `GET` | `/theme/:themeId` | Get theme by ID |
 
-### Model Endpoints
+### ✨ Generation
+| Method | Endpoint | Description |
+| --- | --- | --- |
+| `POST` | `/generation` | Create a generation job |
+| `GET` | `/generation` | List the user's generations |
+| `GET` | `/generation/:generationId/status` | Poll generation status |
+| `POST` | `/generation/:generationId/cancel` | Cancel a generation |
+| `GET` | `/generation/image/:imageId` | Public image proxy |
 
-| Endpoint | Method | Description |
-|----------|--------|-------------|
-| `/api/v1/model` | GET | Get all models |
-| `/api/v1/model/:id` | GET | Get model by ID |
-| `/api/v1/model/slug/:slug` | GET | Get model by slug |
+### 🖼️ Gallery & History
+| Method | Endpoint | Description |
+| --- | --- | --- |
+| `GET` | `/gallery` | List gallery images |
+| `GET` | `/gallery/:generationId` | Images for a generation |
+| `DELETE` | `/gallery/:imageId` | Delete an image |
+| `GET` | `/history` | List generation history |
+| `GET` | `/history/:generationId` | Get generation detail |
+| `POST` | `/history/:generationId/regenerate` | Regenerate with tweaks |
 
-### Theme Endpoints
+### 🤖 Chat
+| Method | Endpoint | Description |
+| --- | --- | --- |
+| `POST` | `/chat` | Send a message to the Kivvi assistant |
 
-| Endpoint | Method | Description |
-|----------|--------|-------------|
-| `/api/v1/themes` | GET | Get all themes |
-| `/api/v1/themes/:id` | GET | Get theme by ID |
+### ❤️ Health
+| Method | Endpoint | Description |
+| --- | --- | --- |
+| `GET` | `/health` | Server health check |
 
-### Generation Endpoints
+## 🎯 Usage
 
-| Endpoint | Method | Description |
-|----------|--------|-------------|
-| `/api/v1/generation` | POST | Create generation job |
-| `/api/v1/generation` | GET | Get user's generations |
-| `/api/v1/generation/:id/status` | GET | Get generation status |
-| `/api/v1/generation/:id/cancel` | POST | Cancel generation |
+### 1. Sign up / Sign in
+1. Open the landing page at `/`
+2. Click **Enter the Studio**
+3. Sign in with email + password (two-step flow) or with **Google**
 
-### Gallery Endpoints
+### 2. Generate images
+1. **Describe** what you want in the prompt box (or ask Kivvi)
+2. **Choose a model** from the loaded list
+3. **Set resolution** (e.g. 1024 × 1024) and optionally a negative prompt
+4. **Generate** — the job moves through `QUEUED → PROCESSING → COMPLETED`
+5. **Preview**, **download**, or **save** results to your gallery
 
-| Endpoint | Method | Description |
-|----------|--------|-------------|
-| `/api/v1/gallery` | GET | Get user's gallery images |
-| `/api/v1/gallery/:id` | GET | Get generation images |
-| `/api/v1/gallery/:imageId` | DELETE | Delete image |
+### 3. Browse & revisit
+- **Gallery** — grid of your saved images with filters and pagination
+- **History** — every generation with its prompt, model, theme, and status
+- **Regenerate** — rerun a past generation with adjusted settings
 
-### History Endpoints
+## 📸 Gallery
 
-| Endpoint | Method | Description |
-|----------|--------|-------------|
-| `/api/v1/history` | GET | Get generation history |
-| `/api/v1/history/:id` | GET | Get generation detail |
-| `/api/v1/history/:id/regenerate` | POST | Regenerate from previous |
+<div align="center">
+  <img src="./client/public/banner2.png" alt="Kivvi artwork" width="49%" />
+  <img src="./client/public/banner3.png" alt="Kivvi artwork" width="49%" />
+  <br />
+  <img src="./client/public/wall2.png" alt="Kivvi artwork" width="32%" />
+  <img src="./client/public/wall4.png" alt="Kivvi artwork" width="32%" />
+  <img src="./client/public/wall5.png" alt="Kivvi artwork" width="32%" />
+</div>
 
-### AI Service Endpoint
+## 🛠️ Troubleshooting
 
-| Endpoint | Method | Description |
-|----------|--------|-------------|
-| `/api/v1/ai/status` | GET | Check AI service status |
+| Problem | Fix |
+| --- | --- |
+| 🔌 **ComfyUI unavailable** | Ensure the Colab notebook is running and the tunnel is active; verify `COMFYUI_BASE_URL` |
+| ⏱️ **Generation timeout** | Increase `COMFYUI_API_TIMEOUT`, free GPU memory, or try a smaller resolution |
+| 🔑 **Authentication errors** | Check JWT secrets, enable cookies, and clear the browser cache |
+| 🐘 **Database connection** | Confirm PostgreSQL is running and `DATABASE_URL` is correct; run migrations |
+| 🌐 **Tunnel expired** | Restart the tunnel script in Colab and update `COMFYUI_BASE_URL` |
+| 🤖 **Chat not responding** | Set `GEMINI_API_KEY`; otherwise the built-in keyword fallback is used |
 
-## Usage
+### Error codes
 
-### 1. User Registration & Login
+| Code | HTTP | Meaning |
+| --- | --- | --- |
+| `BAD_REQUEST` | 400 | Invalid request data |
+| `UNAUTHORIZED` | 401 | Missing or invalid authentication |
+| `FORBIDDEN` | 403 | Insufficient permissions |
+| `NOT_FOUND` | 404 | Resource not found |
+| `CONFLICT` | 409 | Duplicate resource or constraint violation |
+| `VALIDATION_ERROR` | 422 | Validation failed |
+| `DATABASE_ERROR` | 500 | Database operation failed |
+| `AI_SERVICE_UNAVAILABLE` | 503 | ComfyUI or tunnel unavailable |
 
-1. Navigate to the landing page at `/` (Narravo Atelier homepage)
-2. Click "ENTER THE STUDIO" to navigate to login/register
-3. Login is two-step: enter your email (step 1), continue, then enter your password (step 2)
-4. After authentication, you'll be redirected to the AI Generator Studio
-
-### 2. Generating AI Images
-
-1. **Select a Theme**: Choose from Anime, Cinematic, Realistic, Fantasy, or Digital Art
-2. **Pick a Model**: Select from available AI models (FLUX, DreamShaper, etc.)
-3. **Enter a Prompt**: Describe what you want to create
-4. **Configure Settings**:
-   - Adjust image width and height
-   - Set number of steps (1-150)
-   - Set CFG scale (0.1-30)
-   - Optional: Set a specific seed
-   - Choose number of images (1-4)
-5. **Generate**: Click the Generate button
-6. **Wait for Processing**: The generation will progress through PENDING → QUEUED → PROCESSING → COMPLETED
-7. **View Result**: Once completed, view the generated image(s)
-8. **Save to Gallery**: Optionally save the image to your gallery
-9. **Download**: Download the generated image
-
-### 3. Browsing Gallery
-
-1. Navigate to the Gallery page
-2. View your generated images in a grid layout
-3. Filter by model or theme
-4. Use pagination to browse through images
-5. Download or delete images as needed
-
-### 4. Viewing History
-
-1. Navigate to the History page
-2. View all your generation records
-3. Filter by status (Completed, Failed, etc.)
-4. Regenerate previous generations with modified settings
-5. View details including prompt, model, theme, and creation date
-
-## Troubleshooting
-
-### Common Issues
-
-1. **ComfyUI Unavailable**
-   - Ensure Colab notebook is running
-   - Check Ngrok tunnel is active
-   - Verify COMFYUI_BASE_URL in .env
-
-2. **Generation Timeout**
-   - Increase COMFYUI_API_TIMEOUT in .env
-   - Check GPU memory availability in Colab
-   - Try a simpler model or smaller dimensions
-
-3. **Authentication Errors**
-   - Ensure cookies are enabled in browser
-   - Verify JWT secrets match between .env files
-   - Clear browser cache if session expires
-
-4. **Database Connection Issues**
-   - Verify PostgreSQL is running
-   - Check DATABASE_URL format
-   - Ensure Prisma migrations have been run
-
-5. **Ngrok Tunnel Expired**
-   - Restart the Ngrok script in Colab
-   - Update COMFYUI_BASE_URL in server .env
-   - Ensure NGROK_AUTH_TOKEN is set in Colab environment
-
-### Error Codes
-
-The application uses the following error codes:
-
-- `BAD_REQUEST` (400) - Invalid request data
-- `UNAUTHORIZED` (401) - Missing or invalid authentication
-- `FORBIDDEN` (403) - Insufficient permissions
-- `NOT_FOUND` (404) - Resource not found
-- `CONFLICT` (409) - Duplicate resource or constraint violation
-- `VALIDATION_ERROR` (422) - Joi validation failure
-- `DATABASE_ERROR` (500) - Database operation failure
-- `AI_SERVICE_UNAVAILABLE` (503) - ComfyUI or Ngrok unavailable
-
-## Contributing
+## 🤝 Contributing
 
 1. Fork the repository
-2. Create a feature branch (`git checkout -b feature/amazing-feature`)
-3. Commit your changes (`git commit -m 'Add some amazing feature'`)
-4. Push to the branch (`git push origin feature/amazing-feature`)
+2. Create a branch: `git checkout -b feature/amazing-feature`
+3. Commit your changes: `git commit -m "Add some amazing feature"`
+4. Push: `git push origin feature/amazing-feature`
 5. Open a Pull Request
 
-## License
+## 📄 License
 
-This project is licensed under the MIT License - see the LICENSE file for details.
+Licensed under the **MIT License** — see the `LICENSE` file for details.
 
-## Contact
+---
 
-For support, questions, or feedback, please open an issue in the GitHub repository or contact the development team.
+<div align="center">
+
+Made with ❤️ and a lot of GPU minutes.
+
+⭐ **Star this repo if you like it!**
+
+</div>

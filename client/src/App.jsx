@@ -77,8 +77,9 @@ const App = () => {
 
               <div className="flex items-center gap-6">
                 <button
-                  onClick={() => {
-                    logout()
+                  type="button"
+                  onClick={async () => {
+                    await logout()
                     navigate("/")
                   }}
                   className="nav-link text-muted hover:text-foreground"

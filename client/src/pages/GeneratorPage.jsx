@@ -113,6 +113,7 @@ const GeneratorPage = () => {
         generate={handleGenerate}
         isGenerating={isGenerating}
         generationStatus={generationStatus}
+        generationId={generationId}
         images={images}
         models={models}
         selectedModelId={selectedModelId}

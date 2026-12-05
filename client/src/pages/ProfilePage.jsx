@@ -158,9 +158,9 @@ const ProfilePage = () => {
             {/* Delete Account */}
             <button
               type="button"
-              onClick={() => {
+              onClick={async () => {
                 if (confirm("Are you sure you want to delete your account?")) {
-                  logout()
+                  await logout()
                   navigate("/")
                 }
               }}
@@ -175,8 +175,8 @@ const ProfilePage = () => {
             {/* Sign Out */}
             <button
               type="button"
-              onClick={() => {
-                logout()
+              onClick={async () => {
+                await logout()
                 navigate("/")
               }}
               className="w-full flex items-center justify-between p-4 rounded-sm border border-border text-foreground hover:border-blue hover:text-blue transition-colors"

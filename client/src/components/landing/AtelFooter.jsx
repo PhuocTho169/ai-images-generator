@@ -1,3 +1,5 @@
+import { Reveal, StaggerGroup, StaggerItem } from "../ui/reveal"
+
 const AtelFooter = () => {
   const footerLinks = [
     {
@@ -34,7 +36,7 @@ const AtelFooter = () => {
   return (
     <footer className="w-full bg-obsidian border-t border-border py-16">
       <div className="max-w-7xl mx-auto px-6 md:px-12 flex flex-col gap-12">
-        <div className="flex flex-col md:flex-row justify-between items-start md:items-end gap-6">
+        <Reveal className="flex flex-col md:flex-row justify-between items-start md:items-end gap-6">
           <div>
             <span className="text-[11px] font-semibold tracking-widest uppercase text-blue block mb-2">
               CURATORIAL MANIFESTO
@@ -51,11 +53,14 @@ const AtelFooter = () => {
             />
             <span className="mt-0.5">COMPUTATIONAL RESEARCH // EXP.001</span>
           </div>
-        </div>
+        </Reveal>
 
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-8 py-8 border-y border-border text-xs">
+        <StaggerGroup
+          className="grid grid-cols-2 md:grid-cols-4 gap-8 py-8 border-y border-border text-xs"
+          stagger={0.08}
+        >
           {footerLinks.map((group) => (
-            <div key={group.heading} className="flex flex-col gap-2">
+            <StaggerItem key={group.heading} className="flex flex-col gap-2">
               <span className="font-semibold text-foreground uppercase tracking-wider mb-1">
                 {group.heading}
               </span>
@@ -68,14 +73,17 @@ const AtelFooter = () => {
                   {link.label}
                 </a>
               ))}
-            </div>
+            </StaggerItem>
           ))}
-        </div>
+        </StaggerGroup>
 
-        <div className="flex flex-col sm:flex-row justify-between items-center text-xs text-subtle">
+        <Reveal
+          delay={0.1}
+          className="flex flex-col sm:flex-row justify-between items-center text-xs text-subtle"
+        >
           <span>© 2026 Kivvi — MADE FOR THE IMAGINATION</span>
           <span className="text-purple font-medium">LATENT SPACE // READY</span>
-        </div>
+        </Reveal>
       </div>
     </footer>
   )

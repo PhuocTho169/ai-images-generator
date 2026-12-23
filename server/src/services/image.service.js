@@ -3,6 +3,7 @@ import { AppError, NotFoundError } from "../errors/index.js"
 import axios from "axios"
 import path from "path"
 import fs from "fs"
+import { downloadToStorage, deleteStoredImage } from "./storage.service.js"
 
 // ComfyUI base URL — trimmed defensively (see generation.service.js)
 const comfyBaseUrl = () => (process.env.COMFYUI_BASE_URL || "").trim()
@@ -73,12 +74,89 @@ export const saveImageReference = async (generationId, imageUrl, thumbnailUrl, f
   return image
 }
 
+// In-flight persistence per generation, so a status poll and the SSE stream
+// finishing at the same time cannot duplicate rows.
+const persistLocks = new Map()
+
+// Copy freshly rendered ComfyUI images into local storage and create the
+// GeneratedImage rows. Idempotent: repeated status polls reuse existing rows.
+export const persistGenerationImages = (generation, userId, remoteUrls = []) => {
+  const lockKey = generation.id
+
+  if (persistLocks.has(lockKey)) {
+    return persistLocks.get(lockKey)
+  }
+
+  const task = (async () => {
+    const existing = await prisma.generatedImage.findMany({
+      where: { generationId: generation.id },
+      orderBy: { createdAt: "asc" },
+    })
+
+    if (existing.length > 0) {
+      return existing
+    }
+
+    const settingsRow = await prisma.user.findUnique({
+      where: { id: userId },
+      select: { settings: true },
+    })
+    const inGallery = settingsRow?.settings?.saveToGallery !== false
+    const rows = []
+
+    for (let index = 0; index < remoteUrls.length; index++) {
+      const url = remoteUrls[index]
+      const filename = `generation-${generation.id}-${index + 1}.png`
+
+      const duplicate = await prisma.generatedImage.findFirst({
+        where: { generationId: generation.id, filename },
+      })
+      if (duplicate) {
+        rows.push(duplicate)
+        continue
+      }
+
+      let storageKey = null
+      try {
+        const saved = await downloadToStorage(url, { filename })
+        storageKey = saved.key
+      } catch (error) {
+        // Keep the remote URL as a fallback if the copy fails mid-render.
+        console.error("Failed to persist image locally:", error?.message)
+      }
+
+      const row = await prisma.generatedImage.create({
+        data: {
+          generationId: generation.id,
+          userId,
+          imageUrl: url,
+          storageKey,
+          filename,
+          width: generation.width,
+          height: generation.height,
+          inGallery,
+        },
+      })
+      rows.push(row)
+    }
+
+    return rows
+  })()
+
+  persistLocks.set(lockKey, task)
+
+  return task.finally(() => {
+    persistLocks.delete(lockKey)
+  })
+}
+
 export const getGalleryImages = async (userId, page = 1, limit = 20) => {
   const skip = (page - 1) * limit
 
   const [images, total] = await Promise.all([
     prisma.generatedImage.findMany({
       where: {
+        inGallery: true,
         generation: {
           userId,
         },
@@ -105,6 +183,7 @@ export const getGalleryImages = async (userId, page = 1, limit = 20) => {
     }),
     prisma.generatedImage.count({
       where: {
+        inGallery: true,
         generation: {
           userId,
         },
@@ -133,6 +212,10 @@ export const deleteImage = async (imageId) => {
   const image = await prisma.generatedImage.delete({
     where: { id: imageId },
   })
+
+  if (image.storageKey) {
+    await deleteStoredImage(image.storageKey)
+  }
 
   return image
 }

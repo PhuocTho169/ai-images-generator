@@ -3,11 +3,13 @@ import { motion, AnimatePresence } from "framer-motion"
 import { useNavigate } from "react-router-dom"
 import { useAuth } from "../../contexts/AuthContext"
 import Modal from "../ui/Modal"
-import api from "../../services"
+import UserAvatar from "../ui/UserAvatar"
+import api, { resolveAssetUrl } from "../../services"
 import { useChatStore } from "../../stores/ChatStore"
 import {
   LayoutGrid,
   Workflow,
+  Images,
   Settings,
   Sparkles,
   Menu,
@@ -26,10 +28,16 @@ import {
   Layers,
   Copy,
   Check,
+  BookMarked,
+  Save,
+  Trash2,
+  Download,
+  Pencil,
 } from "lucide-react"
 
 const SIDEBAR_ITEMS = [
   { key: "studio", label: "Studio", icon: <LayoutGrid size={18} /> },
+  { key: "gallery", label: "Gallery", icon: <Images size={18} /> },
   { key: "flows", label: "Flows", icon: <Workflow size={18} /> },
   { key: "settings", label: "Settings", icon: <Settings size={18} /> },
 ]
@@ -218,9 +226,7 @@ const StudioSidebar = ({ activeSection, onSectionChange, mobileOpen, onCloseMobi
                 aria-label="Open account menu"
                 className="flex min-w-0 flex-1 items-center gap-2 rounded-md text-left transition-colors hover:bg-black/[0.05]"
               >
-                <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-gradient-to-tr from-[#3E6E7E] via-[#5E93A2] to-[#8FC6D4] text-[10px] font-bold text-white">
-                  {user?.email?.[0]?.toUpperCase() || "S"}
-                </div>
+                <UserAvatar user={user} size={28} />
                 <div className="flex min-w-0 flex-col">
                   <span className="truncate text-xs font-semibold text-neutral-900">
                     {user?.username || "Studio Creative"}
@@ -236,11 +242,14 @@ const StudioSidebar = ({ activeSection, onSectionChange, mobileOpen, onCloseMobi
               <>
                 <div className="fixed inset-0 z-40" onClick={() => setMenuOpen(false)} />
                 <div className="absolute bottom-full left-0 right-0 z-50 mb-2 overflow-hidden rounded-xl border border-black/10 bg-white shadow-[0_20px_60px_-12px_rgba(0,0,0,0.16)]">
-                  <div className="border-b border-black/10 px-4 py-3">
-                    <p className="truncate text-xs font-semibold text-neutral-900">
-                      {user?.username || "Studio Creative"}
-                    </p>
-                    <p className="truncate text-[10px] text-neutral-500">{user?.email || "user@gmail.com"}</p>
+                  <div className="flex items-center gap-2.5 border-b border-black/10 px-4 py-3">
+                    <UserAvatar user={user} size={32} />
+                    <div className="min-w-0">
+                      <p className="truncate text-xs font-semibold text-neutral-900">
+                        {user?.username || "Studio Creative"}
+                      </p>
+                      <p className="truncate text-[10px] text-neutral-500">{user?.email || "user@gmail.com"}</p>
+                    </div>
                   </div>
                   <div className="p-1.5">
                     {ACCOUNT_MENU.map((item) => (
@@ -249,7 +258,10 @@ const StudioSidebar = ({ activeSection, onSectionChange, mobileOpen, onCloseMobi
                         type="button"
                         onClick={async () => {
                           setMenuOpen(false)
-                          if (item.key === "account") navigate("/profile")
+                          if (item.key === "account") {
+                            onSectionChange?.("account")
+                            onCloseMobile?.()
+                          }
                           if (item.key === "settings") {
                             onSectionChange?.("settings")
                             onCloseMobile?.()
@@ -324,8 +336,6 @@ const showcaseCards = [
   { badge: "Anime & Concept", title: "Floating Citadel of Clouds", desc: "Makoto Shinkai aesthetic, floating island", aspect: "16:9", image: "/banner4.png" },
 ]
 
-const styleTabs = ["All Styles", "Photorealistic", "Cinematic 3D", "Anime & Concept", "Architecture", "Surrealism"]
-
 const aspectSizes = {
   "1:1": [1024, 1024],
   "16:9": [1344, 768],
@@ -379,7 +389,45 @@ const casualReply = (text) => {
   return "Hello! I can help you create an image, make a video, or write something like a script or caption. Describe the picture you want and I'll generate it."
 }
 
-const StudioSection = ({ prompt, setPrompt, generate, isGenerating, generationStatus, generationId = null, images = [], models = [], selectedModelId = "", setSelectedModelId }) => {
+const PROMPT_ENHANCEMENTS = ["cinematic lighting", "ultra detailed", "volumetric light", "8k"]
+
+const enhancePromptText = (text) => {
+  const base = String(text || "").trim()
+  if (!base) return base
+  const lower = base.toLowerCase()
+  const missing = PROMPT_ENHANCEMENTS.filter((item) => !lower.includes(item))
+  return missing.length ? `${base}, ${missing.join(", ")}` : base
+}
+
+// Downscale large photos before sending them as base64 so image-to-image stays
+// well under the API body limit.
+const fileToDataUrl = (file, maxSize = 1536) =>
+  new Promise((resolve, reject) => {
+    const objectUrl = URL.createObjectURL(file)
+    const img = new Image()
+
+    img.onload = () => {
+      const scale = Math.min(1, maxSize / Math.max(img.width, img.height))
+      const width = Math.max(1, Math.round(img.width * scale))
+      const height = Math.max(1, Math.round(img.height * scale))
+      const canvas = document.createElement("canvas")
+      canvas.width = width
+      canvas.height = height
+      canvas.getContext("2d").drawImage(img, 0, 0, width, height)
+      URL.revokeObjectURL(objectUrl)
+      resolve(canvas.toDataURL("image/jpeg", 0.85))
+    }
+
+    img.onerror = () => {
+      URL.revokeObjectURL(objectUrl)
+      reject(new Error("Could not read this image"))
+    }
+
+    img.src = objectUrl
+  })
+
+const StudioSection = ({ prompt, setPrompt, generate, isGenerating, generationStatus, generationId = null, generationSeed = null, queuePosition = null, images = [], models = [], selectedModelId = "", setSelectedModelId }) => {
+  const { user } = useAuth()
   const {
     conversationId,
     messages,
@@ -388,30 +436,113 @@ const StudioSection = ({ prompt, setPrompt, generate, isGenerating, generationSt
     loadConversations,
     replaceMessageId,
   } = useChatStore()
+  const autoEnhance = user?.settings?.autoEnhance ?? true
   const [keywords, setKeywords] = useState([])
   const [localError, setLocalError] = useState(null)
   const [copiedId, setCopiedId] = useState(null)
   const [thinking, setThinking] = useState(false)
   const [pendingImageId, setPendingImageId] = useState(null)
-  const [activeTab, setActiveTab] = useState("All Styles")
   const [references, setReferences] = useState([])
+  const [strength, setStrength] = useState(0.6)
+  const [seedInput, setSeedInput] = useState("")
   const [aspect, setAspect] = useState("1:1")
   const [guideOpen, setGuideOpen] = useState(false)
+  const [presets, setPresets] = useState([])
+  const [presetsOpen, setPresetsOpen] = useState(false)
+  const [savePresetOpen, setSavePresetOpen] = useState(false)
+  const [presetName, setPresetName] = useState("")
+  const [presetBusy, setPresetBusy] = useState(false)
+  const [presetNotice, setPresetNotice] = useState("")
   const promptRef = useRef(null)
   const fileInputRef = useRef(null)
 
-  const handleAddReferences = (event) => {
+  const loadPresets = async () => {
+    try {
+      const res = await api.get("/presets")
+      setPresets(res.data?.data?.presets || [])
+    } catch (error) {
+      console.error("Failed to load prompt presets:", error)
+    }
+  }
+
+  useEffect(() => {
+    loadPresets()
+  }, [])
+
+  const handleAddReferences = async (event) => {
     const files = Array.from(event.target.files || [])
     if (files.length === 0) return
-    setReferences((prev) => [
-      ...prev,
-      ...files.map((file) => ({ name: file.name, url: URL.createObjectURL(file) })),
-    ])
-    event.target.value = ""
+
+    try {
+      const items = await Promise.all(
+        files.slice(0, 4).map(async (file) => ({
+          name: file.name,
+          url: URL.createObjectURL(file),
+          dataUrl: await fileToDataUrl(file),
+        })),
+      )
+      setReferences((prev) => [...prev, ...items].slice(0, 4))
+    } catch (error) {
+      console.error("Failed to read reference image:", error)
+    } finally {
+      event.target.value = ""
+    }
   }
 
   const removeReference = (url) => {
     setReferences((prev) => prev.filter((ref) => ref.url !== url))
+  }
+
+  const saveCurrentPreset = async () => {
+    const promptText = prompt.trim()
+    if (!promptText) {
+      setPresetNotice("Write a prompt first.")
+      return
+    }
+    setPresetBusy(true)
+    setPresetNotice("")
+    try {
+      const [presetWidth, presetHeight] = aspectSizes[aspect] || aspectSizes["1:1"]
+      await api.post("/presets", {
+        name: presetName.trim() || promptText.slice(0, 40),
+        prompt: promptText,
+        modelId: selectedModelId || undefined,
+        width: presetWidth,
+        height: presetHeight,
+        steps: 20,
+        cfgScale: 7,
+        seed: seedInput.trim() || null,
+      })
+      setSavePresetOpen(false)
+      setPresetName("")
+      await loadPresets()
+    } catch (error) {
+      setPresetNotice(
+        error.response?.data?.error?.message || "Could not save this prompt.",
+      )
+    } finally {
+      setPresetBusy(false)
+    }
+  }
+
+  const applyPreset = (preset) => {
+    setPrompt(preset.prompt)
+    if (preset.modelId) setSelectedModelId?.(preset.modelId)
+    if (preset.seed) setSeedInput(String(preset.seed))
+    if (preset.width && preset.height) {
+      setAspect(preset.width >= preset.height * 1.4 ? "16:9" : "1:1")
+    }
+    setPresetsOpen(false)
+    requestAnimationFrame(() => promptRef.current?.focus())
+  }
+
+  const deletePreset = async (presetId) => {
+    try {
+      await api.delete(`/presets/${presetId}`)
+      setPresets((prev) => prev.filter((item) => item.id !== presetId))
+    } catch (error) {
+      console.error("Failed to delete preset:", error)
+    }
   }
 
   const autoGrow = () => {
@@ -452,11 +583,21 @@ const StudioSection = ({ prompt, setPrompt, generate, isGenerating, generationSt
   // Only called for messages that read like an image prompt.
   const runGeneration = async (text, assistantId) => {
     try {
-      const detected = analyzeKeywords(text)
+      const finalPrompt = autoEnhance ? enhancePromptText(text) : text
+      const detected = analyzeKeywords(finalPrompt)
       const [width, height] = aspectSizes[aspect] || aspectSizes["1:1"]
       setKeywords(detected)
       setLocalError(null)
-      await generate({ prompt: text, negativePrompt: undefined, width, height, keywords: detected })
+      await generate({
+        prompt: finalPrompt,
+        negativePrompt: undefined,
+        width,
+        height,
+        keywords: detected,
+        initImage: references[0]?.dataUrl,
+        denoise: references.length > 0 ? strength : undefined,
+        seed: seedInput.trim() || undefined,
+      })
     } catch (err) {
       const message =
         err.response?.data?.error?.message || err.message || "Generation failed"
@@ -620,6 +761,7 @@ const StudioSection = ({ prompt, setPrompt, generate, isGenerating, generationSt
           pending: false,
           text: "Here is what I made from your prompt.",
           images,
+          seed: generationSeed,
         }
       }),
     )
@@ -638,7 +780,7 @@ const StudioSection = ({ prompt, setPrompt, generate, isGenerating, generationSt
     }
 
     setPendingImageId(null)
-  }, [pendingImageId, isGenerating, images, generationStatus, localError, generationId, loadConversations, replaceMessageId, setMessages])
+  }, [pendingImageId, isGenerating, images, generationStatus, generationSeed, localError, generationId, loadConversations, replaceMessageId, setMessages])
 
   const copyMessage = async (message) => {
     try {
@@ -662,12 +804,9 @@ const StudioSection = ({ prompt, setPrompt, generate, isGenerating, generationSt
   const enhancePrompt = () => {
     const base = prompt.trim()
     if (!base) return
-    const enhancements = ["cinematic lighting", "ultra detailed", "volumetric light", "8k"]
-    const missing = enhancements.filter(
-      (item) => !base.toLowerCase().includes(item.toLowerCase()),
-    )
-    if (missing.length === 0) return
-    setPrompt(`${base}, ${missing.join(", ")}`)
+    const enhanced = enhancePromptText(base)
+    if (enhanced === base) return
+    setPrompt(enhanced)
     requestAnimationFrame(() => {
       autoGrow()
       promptRef.current?.focus()
@@ -741,6 +880,9 @@ const StudioSection = ({ prompt, setPrompt, generate, isGenerating, generationSt
                           {isGenerating && generationStatus ? (
                             <span className="text-[10px] uppercase tracking-[0.18em] text-purple">
                               {generationStatus}
+                              {queuePosition
+                                ? ` · Queue #${queuePosition}`
+                                : ""}
                             </span>
                           ) : null}
                           <span className="inline-flex gap-1">
@@ -762,23 +904,30 @@ const StudioSection = ({ prompt, setPrompt, generate, isGenerating, generationSt
                         <>
                           {message.text ? <p>{message.text}</p> : null}
                           {message.images?.length ? (
-                            <div className="mt-4 grid grid-cols-2 gap-3">
-                              {message.images.map((url, i) => (
-                                <a
-                                  key={i}
-                                  href={url}
-                                  target="_blank"
-                                  rel="noreferrer"
-                                  className="overflow-hidden rounded-xl border border-black/10"
-                                >
-                                  <img
-                                    src={url}
-                                    alt={`Generated image ${i + 1}`}
-                                    className="h-full w-full object-cover transition-transform duration-300 hover:scale-[1.02]"
-                                  />
-                                </a>
-                              ))}
-                            </div>
+                            <>
+                              <div className="mt-4 grid grid-cols-2 gap-3">
+                                {message.images.map((url, i) => (
+                                  <a
+                                    key={i}
+                                    href={url}
+                                    target="_blank"
+                                    rel="noreferrer"
+                                    className="overflow-hidden rounded-xl border border-black/10"
+                                  >
+                                    <img
+                                      src={url}
+                                      alt={`Generated image ${i + 1}`}
+                                      className="h-full w-full object-cover transition-transform duration-300 hover:scale-[1.02]"
+                                    />
+                                  </a>
+                                ))}
+                              </div>
+                              {message.seed ? (
+                                <p className="mt-2 text-[11px] text-neutral-400">
+                                  Seed {message.seed}
+                                </p>
+                              ) : null}
+                            </>
                           ) : null}
                         </>
                       )}
@@ -827,23 +976,48 @@ const StudioSection = ({ prompt, setPrompt, generate, isGenerating, generationSt
           )}
 
           {references.length > 0 && (
-            <div className="mt-4 flex flex-wrap items-center gap-2">
-              {references.map((ref) => (
-                <div key={ref.url} className="relative">
-                  <img
-                    src={ref.url}
-                    alt={ref.name}
-                    className="h-14 w-14 rounded-lg border border-black/10 object-cover"
-                  />
-                  <button
-                    onClick={() => removeReference(ref.url)}
-                    className="absolute -right-1.5 -top-1.5 flex h-5 w-5 items-center justify-center rounded-full border border-black/10 bg-white text-[10px] text-neutral-900 hover:bg-black/[0.05]"
-                    aria-label={`Remove ${ref.name}`}
+            <div className="mt-4 rounded-xl border border-black/10 bg-neutral-50 p-3">
+              <div className="flex flex-wrap items-center gap-2">
+                {references.map((ref) => (
+                  <div key={ref.url} className="relative">
+                    <img
+                      src={ref.url}
+                      alt={ref.name}
+                      className="h-14 w-14 rounded-lg border border-black/10 object-cover"
+                    />
+                    <button
+                      onClick={() => removeReference(ref.url)}
+                      className="absolute -right-1.5 -top-1.5 flex h-5 w-5 items-center justify-center rounded-full border border-black/10 bg-white text-[10px] text-neutral-900 hover:bg-black/[0.05]"
+                      aria-label={`Remove ${ref.name}`}
+                    >
+                      ×
+                    </button>
+                  </div>
+                ))}
+
+                <div className="ml-auto flex min-w-[180px] flex-1 items-center gap-3 sm:max-w-xs">
+                  <label
+                    htmlFor="reference-strength"
+                    className="whitespace-nowrap text-[11px] font-medium uppercase tracking-wider text-neutral-500"
                   >
-                    ×
-                  </button>
+                    Strength {Math.round(strength * 100)}%
+                  </label>
+                  <input
+                    id="reference-strength"
+                    type="range"
+                    min="0.05"
+                    max="0.95"
+                    step="0.05"
+                    value={strength}
+                    onChange={(e) => setStrength(Number(e.target.value))}
+                    className="w-full accent-[#b3a3f4]"
+                  />
                 </div>
-              ))}
+              </div>
+              <p className="mt-2 text-[11px] text-neutral-400">
+                The first reference is used as the starting image. A lower
+                strength stays closer to the original; higher follows the prompt.
+              </p>
             </div>
           )}
 
@@ -899,6 +1073,43 @@ const StudioSection = ({ prompt, setPrompt, generate, isGenerating, generationSt
                 >
                   <Plus size={16} />
                 </button>
+
+                <button
+                  type="button"
+                  onClick={() => setPresetsOpen(true)}
+                  aria-label="Prompt library"
+                  title="Prompt library"
+                  className="grid h-9 w-9 place-items-center rounded-full border border-black/10 bg-black/[0.03] text-neutral-600 transition-colors hover:text-neutral-900"
+                >
+                  <BookMarked size={15} />
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    setPresetNotice("")
+                    setSavePresetOpen(true)
+                  }}
+                  disabled={!prompt.trim()}
+                  aria-label="Save prompt"
+                  title="Save prompt"
+                  className="grid h-9 w-9 place-items-center rounded-full border border-black/10 bg-black/[0.03] text-neutral-600 transition-colors hover:text-neutral-900 disabled:cursor-not-allowed disabled:opacity-40"
+                >
+                  <Save size={15} />
+                </button>
+
+                <label className="flex h-9 items-center gap-1.5 rounded-full border border-black/10 bg-black/[0.03] px-3 text-xs text-neutral-500">
+                  <span className="text-[10px] uppercase tracking-wider">Seed</span>
+                  <input
+                    type="text"
+                    inputMode="numeric"
+                    value={seedInput}
+                    onChange={(e) => setSeedInput(e.target.value.replace(/[^\d]/g, ""))}
+                    placeholder="random"
+                    aria-label="Seed (leave blank for random)"
+                    className="w-20 bg-transparent text-xs text-neutral-700 outline-none placeholder:text-neutral-400"
+                  />
+                </label>
 
                 {models.length > 0 && (
                   <div className="relative flex h-9 items-center gap-1.5 rounded-full border border-black/10 bg-black/[0.03] px-3 text-xs text-neutral-500 transition-colors hover:text-neutral-900">
@@ -970,20 +1181,6 @@ const StudioSection = ({ prompt, setPrompt, generate, isGenerating, generationSt
                 <h2 className="font-display font-bold text-base text-neutral-900 tracking-tight">Creative Styles & Showcase</h2>
                 <span className="inline-flex items-center rounded-full border border-black/10 bg-black/[0.03] px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wider text-neutral-500">Trending</span>
               </div>
-            </div>
-
-            <div className="flex items-center gap-1 overflow-x-auto pb-1">
-              {styleTabs.map((tab) => (
-                <button
-                  key={tab}
-                  onClick={() => setActiveTab(tab)}
-                  className={`px-3 py-1.5 rounded-full text-xs font-medium transition-all whitespace-nowrap ${
-                    activeTab === tab ? "bg-purple text-ink" : "text-neutral-500 hover:text-neutral-900"
-                  }`}
-                >
-                  {tab}
-                </button>
-              ))}
             </div>
           </div>
 
@@ -1072,15 +1269,15 @@ const StudioSection = ({ prompt, setPrompt, generate, isGenerating, generationSt
         description="Everything you need to get a strong first result."
         className="max-w-lg"
       >
-        <ol className="space-y-4 text-sm text-neutral-900">
+        <ol className="space-y-4 text-sm text-foreground">
           <li className="flex gap-3">
             <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-purple/15 text-[11px] font-bold text-purple">
               1
             </span>
             <div>
               <p className="font-semibold">Auto-enhance with Tab</p>
-              <p className="mt-0.5 text-xs leading-relaxed text-neutral-500">
-                Type a rough idea, then press <kbd className="rounded border border-black/10 bg-surface px-1.5 py-0.5 text-[10px]">Tab</kbd>{" "}
+              <p className="mt-0.5 text-xs leading-relaxed text-muted">
+                Type a rough idea, then press <kbd className="rounded border border-border bg-surface px-1.5 py-0.5 text-[10px] text-foreground">Tab</kbd>{" "}
                 to add cinematic lighting, detail, and realism automatically.
               </p>
             </div>
@@ -1091,10 +1288,10 @@ const StudioSection = ({ prompt, setPrompt, generate, isGenerating, generationSt
             </span>
             <div>
               <p className="font-semibold">Add reference images</p>
-              <p className="mt-0.5 text-xs leading-relaxed text-neutral-500">
-                Use the <span className="text-neutral-900">+</span> button or{" "}
-                <span className="text-neutral-900">+ Reference</span> to attach
-                visual references. Remove them any time from the thumbnails.
+              <p className="mt-0.5 text-xs leading-relaxed text-muted">
+                Use the <span className="text-foreground">+</span> button to
+                attach a reference image and restyle it. The strength slider
+                controls how far the result moves from the reference.
               </p>
             </div>
           </li>
@@ -1104,9 +1301,9 @@ const StudioSection = ({ prompt, setPrompt, generate, isGenerating, generationSt
             </span>
             <div>
               <p className="font-semibold">Style &amp; aspect ratio</p>
-              <p className="mt-0.5 text-xs leading-relaxed text-neutral-500">
-                Tap <span className="text-neutral-900">Epicrealism</span> to append
-                a style, and toggle <span className="text-neutral-900">16:9</span>{" "}
+              <p className="mt-0.5 text-xs leading-relaxed text-muted">
+                Tap <span className="text-foreground">Epicrealism</span> to append
+                a style, and toggle <span className="text-foreground">16:9</span>{" "}
                 for widescreen output. Press Enter to generate, Shift+Enter for a
                 new line.
               </p>
@@ -1118,7 +1315,7 @@ const StudioSection = ({ prompt, setPrompt, generate, isGenerating, generationSt
             </span>
             <div>
               <p className="font-semibold">Pick the right model</p>
-              <p className="mt-0.5 text-xs leading-relaxed text-neutral-500">
+              <p className="mt-0.5 text-xs leading-relaxed text-muted">
                 Choose a model from the selector under the prompt to match the
                 style and speed you need.
               </p>
@@ -1134,6 +1331,97 @@ const StudioSection = ({ prompt, setPrompt, generate, isGenerating, generationSt
           Got it
         </button>
       </Modal>
+
+      <Modal
+        open={presetsOpen}
+        onClose={() => setPresetsOpen(false)}
+        title="Prompt library"
+        description="Reuse a saved prompt and its settings."
+        className="max-w-lg"
+      >
+        {presets.length === 0 ? (
+          <p className="text-sm text-muted">
+            No saved prompts yet. Write a prompt, then use the save button in the
+            composer.
+          </p>
+        ) : (
+          <ul className="max-h-[420px] space-y-2 overflow-y-auto">
+            {presets.map((preset) => (
+              <li
+                key={preset.id}
+                className="flex items-start gap-3 rounded-xl border border-border bg-surface p-3"
+              >
+                <button
+                  type="button"
+                  onClick={() => applyPreset(preset)}
+                  className="min-w-0 flex-1 text-left"
+                >
+                  <p className="truncate text-sm font-semibold text-foreground">
+                    {preset.name}
+                  </p>
+                  <p className="mt-0.5 line-clamp-2 text-xs text-muted">
+                    {preset.prompt}
+                  </p>
+                  <p className="mt-1 text-[10px] uppercase tracking-wider text-subtle">
+                    {preset.width}×{preset.height} · {preset.steps} steps
+                    {preset.seed ? ` · seed ${preset.seed}` : ""}
+                  </p>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => deletePreset(preset.id)}
+                  aria-label={`Delete ${preset.name}`}
+                  className="mt-1 text-subtle transition-colors hover:text-red-400"
+                >
+                  <Trash2 size={15} />
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+      </Modal>
+
+      <Modal
+        open={savePresetOpen}
+        onClose={() => setSavePresetOpen(false)}
+        title="Save prompt"
+        description="Store this prompt with its current settings."
+        className="max-w-md"
+      >
+        <label className="field-label" htmlFor="preset-name">
+          Name
+        </label>
+        <input
+          id="preset-name"
+          value={presetName}
+          onChange={(e) => setPresetName(e.target.value)}
+          placeholder={prompt.slice(0, 40) || "Preset name"}
+          className="mt-2 w-full rounded-xl border border-border bg-surface px-3 py-2.5 text-sm text-foreground outline-none placeholder:text-muted/60 focus:border-blue"
+        />
+        <p className="mt-2 line-clamp-2 text-xs text-muted">{prompt}</p>
+        {presetNotice && (
+          <p className="mt-3 text-xs text-red-500" role="status">
+            {presetNotice}
+          </p>
+        )}
+        <div className="mt-5 flex justify-end gap-2">
+          <button
+            type="button"
+            onClick={() => setSavePresetOpen(false)}
+            className="rounded-full border border-border px-4 py-2 text-sm text-muted hover:bg-white/5 hover:text-foreground"
+          >
+            Cancel
+          </button>
+          <button
+            type="button"
+            onClick={saveCurrentPreset}
+            disabled={presetBusy || !prompt.trim()}
+            className="rounded-full bg-[#b3a3f4] px-5 py-2 text-sm font-semibold text-[#14101f] hover:bg-[#c2b5f7] disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            {presetBusy ? "Saving…" : "Save"}
+          </button>
+        </div>
+      </Modal>
     </motion.div>
   )
 }
@@ -1145,6 +1433,7 @@ const FLOW_TEMPLATES = [
     desc: "Turn a text prompt into stunning AI-generated artwork in one step.",
     starter: "A cinematic portrait of a forgotten explorer standing in a bioluminescent forest, volumetric light, 8k",
     tag: "Basic",
+    implemented: true,
   },
   {
     icon: <Image className="text-purple" size={20} />,
@@ -1152,6 +1441,7 @@ const FLOW_TEMPLATES = [
     desc: "Upload a reference image and restyle it with a new prompt.",
     starter: "Restyle the reference image as a surreal oil painting with dramatic chiaroscuro lighting",
     tag: "Popular",
+    implemented: true,
   },
   {
     icon: <Zap className="text-purple" size={20} />,
@@ -1159,6 +1449,7 @@ const FLOW_TEMPLATES = [
     desc: "Generate up to 4 variations of a prompt in a single run.",
     starter: "A minimalist Nordic pavilion cantilevered over a still lake at dawn, architectural photography",
     tag: "Pro",
+    implemented: true,
   },
   {
     icon: <Workflow className="text-purple" size={20} />,
@@ -1166,6 +1457,7 @@ const FLOW_TEMPLATES = [
     desc: "Blend two creative styles into one unique visual output.",
     starter: "Blend art deco geometry with cyberpunk neon in a floating cityscape, highly detailed concept art",
     tag: "New",
+    implemented: false,
   },
 ]
 
@@ -1197,10 +1489,11 @@ const FlowsSection = ({ onUseFlow }) => (
               </div>
               <button
                 onClick={() => onUseFlow?.(flow.starter)}
-                className="mt-auto inline-flex items-center gap-1 self-start text-xs font-bold bg-[#b3a3f4] text-[#14101f] hover:bg-[#c2b5f7] px-3 py-1.5 rounded-lg transition-colors"
+                disabled={!flow.implemented}
+                className="mt-auto inline-flex items-center gap-1 self-start text-xs font-bold bg-[#b3a3f4] text-[#14101f] hover:bg-[#c2b5f7] px-3 py-1.5 rounded-lg transition-colors disabled:cursor-not-allowed disabled:bg-black/[0.06] disabled:text-neutral-400"
               >
-                Use flow
-                <ArrowRight size={12} />
+                {flow.implemented ? "Use flow" : "Coming soon"}
+                {flow.implemented && <ArrowRight size={12} />}
               </button>
             </div>
           ))}
@@ -1210,16 +1503,42 @@ const FlowsSection = ({ onUseFlow }) => (
   </motion.div>
 )
 
-const SettingsSection = () => {
-  const { user, logout } = useAuth()
-  const navigate = useNavigate()
-  const [prefs, setPrefs] = useState({
-    autoEnhance: true,
-    emailNotifications: false,
-    saveToGallery: true,
-  })
+const DEFAULT_PREFS = {
+  autoEnhance: true,
+  emailNotifications: false,
+  saveToGallery: true,
+}
 
-  const togglePref = (key) => setPrefs((p) => ({ ...p, [key]: !p[key] }))
+const SettingsSection = () => {
+  const { user, logout, checkAuth } = useAuth()
+  const navigate = useNavigate()
+  const [prefs, setPrefs] = useState(DEFAULT_PREFS)
+  const [savingPref, setSavingPref] = useState(null)
+  const [notice, setNotice] = useState("")
+
+  useEffect(() => {
+    if (user?.settings) {
+      setPrefs((prev) => ({ ...prev, ...user.settings }))
+    }
+  }, [user?.settings])
+
+  const togglePref = async (key) => {
+    const nextValue = !prefs[key]
+    const previous = prefs
+    setPrefs((p) => ({ ...p, [key]: nextValue }))
+    setSavingPref(key)
+    setNotice("")
+    try {
+      await api.patch("/user/me/settings", { [key]: nextValue })
+      await checkAuth()
+      setNotice("Preferences saved.")
+    } catch (error) {
+      setPrefs(previous)
+      setNotice("Could not save preferences. Try again.")
+    } finally {
+      setSavingPref(null)
+    }
+  }
 
   const prefItems = [
     { key: "autoEnhance", label: "Auto-enhance prompt", desc: "Optimize lighting, camera and realism automatically." },
@@ -1239,16 +1558,13 @@ const SettingsSection = () => {
           <div className="rounded-2xl border border-black/10 bg-white p-6 shadow-sm">
             <h2 className="font-display font-bold text-base text-neutral-900 mb-4">Profile</h2>
             <div className="flex items-center gap-4">
-              <div className="w-12 h-12 rounded-full bg-gradient-to-tr from-[#3E6E7E] via-[#5E93A2] to-[#8FC6D4] flex items-center justify-center text-base font-bold text-white">
-                {user?.email?.[0]?.toUpperCase() || "A"}
-              </div>
+              <UserAvatar user={user} size={48} />
               <div className="min-w-0">
                 <p className="font-semibold text-sm text-neutral-900 truncate">{user?.username || "Studio Creative"}</p>
                 <p className="text-xs text-neutral-500 truncate flex items-center gap-1">
                   <Mail size={12} /> {user?.email || "user@gmail.com"}
                 </p>
               </div>
-              <span className="ml-auto shrink-0 rounded-full border border-black/10 bg-black/[0.03] px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wider text-neutral-500">Pro Plan</span>
             </div>
           </div>
 
@@ -1264,7 +1580,8 @@ const SettingsSection = () => {
                   </div>
                   <button
                     onClick={() => togglePref(item.key)}
-                    className={`relative w-10 h-5 rounded-full transition-colors shrink-0 ${
+                    disabled={savingPref === item.key}
+                    className={`relative w-10 h-5 rounded-full transition-colors shrink-0 disabled:opacity-60 ${
                       prefs[item.key] ? "bg-purple" : "bg-border"
                     }`}
                     aria-label={`Toggle ${item.label}`}
@@ -1278,6 +1595,11 @@ const SettingsSection = () => {
                 </div>
               ))}
             </div>
+            {notice && (
+              <p className="mt-3 text-xs text-neutral-500" role="status">
+                {notice}
+              </p>
+            )}
           </div>
 
           {/* Account */}
@@ -1307,6 +1629,361 @@ const SettingsSection = () => {
   )
 }
 
+const AccountSection = () => {
+  const { user, logout, checkAuth } = useAuth()
+  const navigate = useNavigate()
+  const [username, setUsername] = useState(user?.username || "")
+  const [email, setEmail] = useState(user?.email || "")
+  const [avatar, setAvatar] = useState(
+    user?.avatar && user.avatar !== "/assets/avatars/default.png" ? user.avatar : "",
+  )
+  const [profileBusy, setProfileBusy] = useState(false)
+  const [profileNotice, setProfileNotice] = useState("")
+  const [profileError, setProfileError] = useState("")
+  const [currentPassword, setCurrentPassword] = useState("")
+  const [newPassword, setNewPasswordField] = useState("")
+  const [changingPassword, setChangingPassword] = useState(false)
+  const [passwordNotice, setPasswordNotice] = useState("")
+  const [passwordError, setPasswordError] = useState("")
+
+  useEffect(() => {
+    setUsername(user?.username || "")
+    setEmail(user?.email || "")
+    setAvatar(
+      user?.avatar && user.avatar !== "/assets/avatars/default.png" ? user.avatar : "",
+    )
+  }, [user?.username, user?.email, user?.avatar])
+
+  const handleUpdateProfile = async () => {
+    setProfileBusy(true)
+    setProfileNotice("")
+    setProfileError("")
+    try {
+      await api.patch("/user/me", { username, email, ...(avatar && { avatar }) })
+      await checkAuth()
+      setProfileNotice("Profile saved.")
+      window.setTimeout(() => setProfileNotice(""), 3000)
+    } catch (error) {
+      setProfileError(error.response?.data?.error?.message || "Failed to update profile")
+    } finally {
+      setProfileBusy(false)
+    }
+  }
+
+  const handleChangePassword = async () => {
+    setChangingPassword(true)
+    setPasswordError("")
+    setPasswordNotice("")
+    try {
+      await api.patch("/user/me/password", { currentPassword, newPassword })
+      setPasswordNotice("Password changed.")
+      setCurrentPassword("")
+      setNewPasswordField("")
+      window.setTimeout(() => setPasswordNotice(""), 3000)
+    } catch (error) {
+      setPasswordError(
+        error.response?.data?.error?.message || "Failed to change password",
+      )
+    } finally {
+      setChangingPassword(false)
+    }
+  }
+
+  const cardClass = "rounded-2xl border border-black/10 bg-white p-6 shadow-sm"
+  const inputClass =
+    "mt-2 w-full rounded-xl border border-black/10 bg-neutral-50 px-3 py-2.5 text-sm text-neutral-900 outline-none placeholder:text-neutral-400 focus:border-purple"
+
+  return (
+    <motion.div className="flex-1 lg:pl-72 flex flex-col overflow-y-auto bg-white" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.2 }}>
+      <header className="px-4 sm:px-8 py-5 border-b border-black/10 bg-white z-20 shrink-0 sticky top-0 flex items-center justify-between">
+        <h1 className="font-display font-bold text-xl sm:text-2xl text-neutral-900">Account Management</h1>
+      </header>
+
+      <div className="px-4 sm:px-8 py-8 sm:py-12 flex-1">
+        <div className="max-w-2xl mx-auto flex flex-col gap-4">
+          {/* Profile card */}
+          <div className={cardClass}>
+            <div className="flex items-center gap-4">
+              <div className="relative shrink-0">
+                <UserAvatar user={{ ...user, username, avatar }} size={56} />
+                <button
+                  type="button"
+                  onClick={() => document.getElementById("account-avatar")?.focus()}
+                  aria-label="Edit avatar"
+                  className="absolute -bottom-1 -right-1 flex h-6 w-6 items-center justify-center rounded-full border border-white bg-[#b3a3f4] text-[#14101f] shadow-sm transition-colors hover:bg-[#c2b5f7]"
+                >
+                  <Pencil size={12} />
+                </button>
+              </div>
+              <div className="min-w-0">
+                <p className="font-semibold text-sm text-neutral-900 truncate">
+                  {username || "Studio Creative"}
+                </p>
+                <p className="text-xs text-neutral-500 truncate flex items-center gap-1">
+                  <Mail size={12} /> {email || "user@gmail.com"}
+                </p>
+                <p className="mt-0.5 text-[11px] text-neutral-400">
+                  Member since{" "}
+                  {new Intl.DateTimeFormat(undefined, { dateStyle: "medium" }).format(
+                    new Date(user?.createdAt || Date.now()),
+                  )}
+                </p>
+              </div>
+            </div>
+
+            <div className="mt-6 grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label className="text-xs font-medium text-neutral-700" htmlFor="account-username">
+                  Username
+                </label>
+                <input
+                  id="account-username"
+                  value={username}
+                  onChange={(e) => setUsername(e.target.value)}
+                  className={inputClass}
+                />
+              </div>
+              <div>
+                <label className="text-xs font-medium text-neutral-700" htmlFor="account-email">
+                  Email
+                </label>
+                <input
+                  id="account-email"
+                  type="email"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  className={inputClass}
+                />
+              </div>
+              <div className="sm:col-span-2">
+                <label className="text-xs font-medium text-neutral-700" htmlFor="account-avatar">
+                  Avatar URL
+                </label>
+                <input
+                  id="account-avatar"
+                  value={avatar}
+                  onChange={(e) => setAvatar(e.target.value)}
+                  placeholder="https://…"
+                  className={inputClass}
+                />
+              </div>
+            </div>
+
+            {profileNotice && (
+              <p className="mt-3 text-xs text-green-600" role="status">{profileNotice}</p>
+            )}
+            {profileError && (
+              <p className="mt-3 text-xs text-red-600" role="alert">{profileError}</p>
+            )}
+
+            <div className="mt-5 flex justify-end">
+              <button
+                type="button"
+                onClick={handleUpdateProfile}
+                disabled={profileBusy || !username.trim() || !email.trim()}
+                className="rounded-full bg-[#b3a3f4] px-5 py-2 text-sm font-semibold text-[#14101f] hover:bg-[#c2b5f7] disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                {profileBusy ? "Saving…" : "Save profile"}
+              </button>
+            </div>
+          </div>
+
+          {/* Password card */}
+          <div className={cardClass}>
+            <h2 className="font-display font-bold text-base text-neutral-900 mb-4">Change password</h2>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label className="text-xs font-medium text-neutral-700" htmlFor="account-current-password">
+                  Current password
+                </label>
+                <input
+                  id="account-current-password"
+                  type="password"
+                  value={currentPassword}
+                  onChange={(e) => setCurrentPassword(e.target.value)}
+                  className={inputClass}
+                />
+              </div>
+              <div>
+                <label className="text-xs font-medium text-neutral-700" htmlFor="account-new-password">
+                  New password
+                </label>
+                <input
+                  id="account-new-password"
+                  type="password"
+                  value={newPassword}
+                  onChange={(e) => setNewPasswordField(e.target.value)}
+                  className={inputClass}
+                />
+              </div>
+            </div>
+
+            {passwordNotice && (
+              <p className="mt-3 text-xs text-green-600" role="status">{passwordNotice}</p>
+            )}
+            {passwordError && (
+              <p className="mt-3 text-xs text-red-600" role="alert">{passwordError}</p>
+            )}
+
+            <div className="mt-5 flex justify-end">
+              <button
+                type="button"
+                onClick={handleChangePassword}
+                disabled={changingPassword || !currentPassword || !newPassword}
+                className="rounded-full bg-[#b3a3f4] px-5 py-2 text-sm font-semibold text-[#14101f] hover:bg-[#c2b5f7] disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                {changingPassword ? "Updating…" : "Update password"}
+              </button>
+            </div>
+          </div>
+
+          {/* Session / danger zone */}
+          <div className={cardClass}>
+            <h2 className="font-display font-bold text-base text-neutral-900 mb-4">Account</h2>
+            <div className="flex flex-col gap-3">
+              <button
+                type="button"
+                onClick={async () => {
+                  if (confirm("Are you sure you want to delete your account?")) {
+                    await logout()
+                    navigate("/login")
+                  }
+                }}
+                className="flex w-full items-center gap-3 rounded-xl border border-red-500/20 px-4 py-3 text-left text-red-600 transition-colors hover:bg-red-500/10"
+              >
+                <Trash2 size={16} />
+                <span className="flex-1 text-sm font-medium">Delete account</span>
+              </button>
+              <button
+                type="button"
+                onClick={async () => {
+                  await logout()
+                  navigate("/login")
+                }}
+                className="flex w-full items-center gap-3 rounded-xl border border-black/10 px-4 py-3 text-left text-neutral-900 transition-colors hover:bg-black/[0.04]"
+              >
+                <LogOut size={16} />
+                <span className="flex-1 text-sm font-medium">Sign out</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </motion.div>
+  )
+}
+
+/** All generated images, shown inside the studio. */
+const GallerySection = () => {
+  const [images, setImages] = useState([])
+  const [loading, setLoading] = useState(true)
+
+  const loadGallery = async () => {
+    try {
+      const response = await api.get("/gallery", { params: { page: 1, limit: 100 } })
+      const data = response.data
+      if (data.success) setImages(data.data.images || [])
+    } catch (error) {
+      console.error("Failed to load gallery:", error)
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  useEffect(() => {
+    loadGallery()
+  }, [])
+
+  const handleDelete = async (imageId) => {
+    if (!confirm("Are you sure you want to delete this image?")) return
+    try {
+      await api.delete(`/gallery/${imageId}`)
+      setImages((prev) => prev.filter((img) => img.id !== imageId))
+    } catch (error) {
+      console.error("Failed to delete image:", error)
+    }
+  }
+
+  return (
+    <motion.div className="flex-1 lg:pl-72 flex flex-col overflow-y-auto bg-white" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.2 }}>
+      <header className="px-4 sm:px-8 py-5 border-b border-black/10 bg-white z-20 shrink-0 sticky top-0 flex items-center justify-between">
+        <h1 className="font-display font-bold text-xl sm:text-2xl text-neutral-900">Gallery</h1>
+      </header>
+      <div className="px-4 sm:px-8 py-8 sm:py-12 flex-1">
+        <div className="max-w-6xl mx-auto">
+          <h2 className="font-display font-bold text-lg text-neutral-900 mb-1">All your images</h2>
+          <p className="text-sm text-neutral-500 mb-6">Every image you generated, in one place.</p>
+
+          {loading ? (
+            <p className="text-xs text-neutral-400">Loading images…</p>
+          ) : images.length === 0 ? (
+            <div className="rounded-2xl border border-black/10 bg-neutral-50 p-8 text-center">
+              <p className="text-sm text-neutral-900">No images yet.</p>
+              <p className="mt-1 text-xs text-neutral-500">
+                Go to Studio and generate your first image.
+              </p>
+            </div>
+          ) : (
+            <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
+              {images.map((image) => (
+                <div
+                  key={image.id}
+                  className="group rounded-2xl border border-black/10 bg-white overflow-hidden shadow-sm hover:shadow-md transition-shadow"
+                >
+                  <div className="relative aspect-square overflow-hidden bg-neutral-100">
+                    <img
+                      src={resolveAssetUrl(image.imageUrl)}
+                      alt={image.generation?.prompt?.substring(0, 50) || "Generated image"}
+                      width={image.width || 512}
+                      height={image.height || 512}
+                      loading="lazy"
+                      className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                    />
+                  </div>
+                  <div className="p-3">
+                    <p className="text-xs font-medium text-neutral-900 truncate">
+                      {image.generation?.prompt?.substring(0, 50) || "Untitled"}
+                    </p>
+                    <div className="mt-2 flex items-center justify-between gap-2">
+                      <button
+                        type="button"
+                        onClick={() =>
+                          window.open(resolveAssetUrl(image.imageUrl), "_blank", "noopener,noreferrer")
+                        }
+                        className="text-[11px] font-semibold uppercase tracking-wider text-purple hover:underline"
+                      >
+                        View
+                      </button>
+                      <div className="flex items-center gap-2">
+                        <a
+                          href={resolveAssetUrl(`${image.imageUrl}?download=1`)}
+                          download
+                          aria-label="Download image"
+                          className="text-neutral-400 hover:text-neutral-900"
+                        >
+                          <Download size={14} />
+                        </a>
+                        <button
+                          type="button"
+                          onClick={() => handleDelete(image.id)}
+                          aria-label="Delete image"
+                          className="text-neutral-400 hover:text-red-500"
+                        >
+                          <Trash2 size={14} />
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      </div>
+    </motion.div>
+  )
+}
+
 /** Studio root page: sidebar + main content with section switching (no route change). */
 const StudioPage = ({
   pinnedKeys = [],
@@ -1316,6 +1993,8 @@ const StudioPage = ({
   isGenerating,
   generationStatus,
   generationId = null,
+  generationSeed = null,
+  queuePosition = null,
   images = [],
   models = [],
   selectedModelId = "",
@@ -1333,6 +2012,10 @@ const StudioPage = ({
 
   const renderSection = () => {
     switch (activeSection) {
+      case "gallery":
+        return <GallerySection />
+      case "account":
+        return <AccountSection />
       case "flows":
         return (
           <FlowsSection
@@ -1356,6 +2039,8 @@ const StudioPage = ({
             isGenerating={isGenerating}
             generationStatus={generationStatus}
             generationId={generationId}
+            generationSeed={generationSeed}
+            queuePosition={queuePosition}
             images={images}
           />
         )

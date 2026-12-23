@@ -5,7 +5,10 @@ import {
   getGenerationsController,
   getGenerationStatusController,
   getGenerationImageController,
+  streamGenerationEventsController,
+  upscaleGenerationController,
   cancelGenerationController,
+  deleteGenerationController,
 } from "../controllers/generation.controller.js"
 
 const router = Router()
@@ -17,9 +20,12 @@ router.get("/image/:imageId", getGenerationImageController)
 
 // Protected routes - require authentication
 router.post("/", authenticate, createGenerationController)
+router.post("/upscale", authenticate, upscaleGenerationController)
 router.get("/", authenticate, getGenerationsController)
 router.get("/:generationId/status", authenticate, getGenerationStatusController)
+router.get("/:generationId/events", authenticate, streamGenerationEventsController)
 router.post("/:generationId/cancel", authenticate, cancelGenerationController)
+router.delete("/:generationId", authenticate, deleteGenerationController)
 
 export default router
 

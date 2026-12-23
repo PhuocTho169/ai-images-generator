@@ -1,6 +1,11 @@
 import prisma from "../../prisma/database.utils.js"
 import { AppError, NotFoundError, ForbiddenError } from "../errors/index.js"
 import { getGenerationImages, toClientImage } from "./image.service.js"
+import {
+  validateGenerationParams,
+  createGenerationRecord,
+  submitToComfyUI,
+} from "./generation.service.js"
 
 export const getUserGenerations = async (userId, page = 1, limit = 20, statusFilter) => {
   const skip = (page - 1) * limit
@@ -25,7 +30,11 @@ export const getUserGenerations = async (userId, page = 1, limit = 20, statusFil
           select: { name: true, slug: true },
         },
         generatedImages: {
-          take: limit,
+          take: 1,
+          orderBy: { createdAt: "asc" },
+        },
+        _count: {
+          select: { generatedImages: true },
         },
       },
       orderBy: { createdAt: "desc" },
@@ -55,7 +64,8 @@ export const getUserGenerations = async (userId, page = 1, limit = 20, statusFil
     createdAt: gen.createdAt,
     completedAt: gen.completedAt,
     errorMessage: gen.errorMessage,
-    imageCount: gen.generatedImages?.length || 0,
+    imageCount: gen._count?.generatedImages || 0,
+    coverImage: gen.generatedImages?.[0] ? toClientImage(gen.generatedImages[0]) : null,
   }))
 
   return {
@@ -104,7 +114,7 @@ export const getGenerationById = async (generationId, userId) => {
   }
 }
 
-export const regenerateGeneration = async (generationId, userId, prompt, negativePrompt, modelId, themeId, width, height, steps, cfgScale, seed) => {
+export const regenerateGeneration = async (generationId, userId, overrides = {}) => {
   const existingGeneration = await prisma.generation.findUnique({
     where: { id: generationId },
   })
@@ -117,28 +127,70 @@ export const regenerateGeneration = async (generationId, userId, prompt, negativ
     throw new ForbiddenError("You don't have access to this generation")
   }
 
-  const newGeneration = await prisma.generation.create({
-    data: {
-      userId,
-      modelId: modelId || existingGeneration.modelId,
-      themeId: themeId || existingGeneration.themeId,
-      prompt: prompt || existingGeneration.prompt,
-      negativePrompt: negativePrompt || existingGeneration.negativePrompt,
-      width: width ?? existingGeneration.width,
-      height: height ?? existingGeneration.height,
-      steps: steps ?? existingGeneration.steps,
-      cfgScale: cfgScale ?? existingGeneration.cfgScale,
-      seed: seed ?? existingGeneration.seed,
-      numberOfImages: existingGeneration.numberOfImages ?? 1,
-      status: "PENDING",
-    },
-    include: {
-      model: true,
-      theme: true,
-    },
-  })
+  // Reuse the original settings unless the caller overrides them.
+  // An explicit `seed: null` means "new random seed" (used for Variations).
+  const hasSeedOverride = Object.prototype.hasOwnProperty.call(overrides, "seed")
+  const seedInput = hasSeedOverride
+    ? overrides.seed || undefined
+    : existingGeneration.seed || undefined
 
-  return newGeneration
+  const validated = await validateGenerationParams(
+    overrides.prompt ?? existingGeneration.prompt,
+    overrides.negativePrompt ?? existingGeneration.negativePrompt ?? "",
+    overrides.modelId ?? existingGeneration.modelId,
+    overrides.themeId ?? existingGeneration.themeId,
+    overrides.width ?? existingGeneration.width,
+    overrides.height ?? existingGeneration.height,
+    overrides.steps ?? existingGeneration.steps,
+    overrides.cfgScale ?? existingGeneration.cfgScale,
+    seedInput,
+    overrides.numberOfImages ?? existingGeneration.numberOfImages ?? 1,
+  )
+
+  const generation = await createGenerationRecord(
+    userId,
+    validated.prompt,
+    validated.negativePrompt,
+    validated.modelId,
+    validated.themeId,
+    validated.width,
+    validated.height,
+    validated.steps,
+    validated.cfgScale,
+    validated.seed,
+    validated.numberOfImages,
+  )
+
+  // Actually queue the render; otherwise the row would sit at PENDING forever.
+  try {
+    const { comfyPromptId, seed: usedSeed } = await submitToComfyUI(
+      validated.model,
+      validated.prompt,
+      validated.negativePrompt,
+      validated.width,
+      validated.height,
+      validated.steps,
+      validated.cfgScale,
+      validated.seed,
+      validated.numberOfImages,
+    )
+
+    return await prisma.generation.update({
+      where: { id: generation.id },
+      data: { comfyPromptId, status: "QUEUED", ...(usedSeed ? { seed: usedSeed } : {}) },
+      include: { model: true, theme: true },
+    })
+  } catch (error) {
+    await prisma.generation.update({
+      where: { id: generation.id },
+      data: {
+        status: "FAILED",
+        errorMessage: error?.message || "Failed to submit generation",
+        completedAt: new Date(),
+      },
+    })
+    throw error
+  }
 }
 
 

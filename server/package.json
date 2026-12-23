@@ -24,11 +24,14 @@
     "jsonwebtoken": "^9.0.2",
     "pino": "^9.1.0",
     "pino-express": "^1.0.0",
-    "tsx": "^4.7.0",
     "zod": "^3.23.8"
   },
   "devDependencies": {
-    "prisma": "^5.14.0"
+    "@types/node": "^26.6.11",
+    "prisma": "^5.14.0",
+    "supertest": "^7.3.2",
+    "tsx": "^4.23.15",
+    "vitest": "^5.1.2"
   },
   "prisma": {
     "seed": "node prisma/seed.js"

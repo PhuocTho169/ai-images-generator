@@ -1,0 +1,15 @@
+Service tests (ưu tiên cao nhất)
+Test logic nghiệp vụ trong services/ (auth, generation, comfyui...)
+Không cần HTTP, mock Prisma/bcrypt/jwt
+Cài đặt: pnpm add -D vitest @types/node supertest tsx
+Tạo vitest.config.mts (ESM mode)
+Test auth.service.js: hàm register/login/googleLogin/refresh/logout
+2️⃣ API integration tests
+Dùng supertest gọi thẳng Express app
+Kiểm tra route + validator + middleware
+Bắt đầu từ /api/v1/auth/* (register, login, google, refresh, logout)
+3️⃣ Mock phụ thuộc
+Prisma: vi.fn() hoặc prisma-mock
+ComfyUI: mock axios/node-fetch
+Google OAuth: mock OAuth2Client.verifyIdToken
+.env.test: JWT secrets

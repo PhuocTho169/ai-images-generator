@@ -1,7 +1,7 @@
-import { useState, useEffect } from "react"
+import { useState, useEffect, useCallback } from "react"
 import { useNavigate } from "react-router-dom"
-import { MessageSquare, Image as ImageIcon, Trash2, ArrowRight } from "lucide-react"
-import api from "../services"
+import { MessageSquare, Image as ImageIcon, Trash2, ArrowRight, Download } from "lucide-react"
+import api, { resolveAssetUrl } from "../services"
 import { useChatStore } from "../stores/ChatStore"
 
 const TABS = [
@@ -25,32 +25,33 @@ const HistoryPage = () => {
   const [page, setPage] = useState(1)
   const [totalPages, setTotalPages] = useState(1)
   const [statusFilter, setStatusFilter] = useState("")
+  const [regeneratingId, setRegeneratingId] = useState(null)
 
   useEffect(() => {
     loadConversations()
   }, [loadConversations])
 
-  useEffect(() => {
-    const loadHistory = async () => {
-      setLoading(true)
-      try {
-        const response = await api.get("/history", {
-          params: { page, limit: 20, ...(statusFilter && { status: statusFilter }) },
-        })
-        const data = response.data
-        if (data.success) {
-          setGenerations(data.data.generations)
-          setTotalPages(data.data.pages)
-        }
-      } catch (error) {
-        console.error("Failed to load history:", error)
-      } finally {
-        setLoading(false)
+  const loadHistory = useCallback(async () => {
+    setLoading(true)
+    try {
+      const response = await api.get("/history", {
+        params: { page, limit: 20, ...(statusFilter && { status: statusFilter }) },
+      })
+      const data = response.data
+      if (data.success) {
+        setGenerations(data.data.generations)
+        setTotalPages(data.data.pages)
       }
+    } catch (error) {
+      console.error("Failed to load history:", error)
+    } finally {
+      setLoading(false)
     }
-
-    loadHistory()
   }, [page, statusFilter])
+
+  useEffect(() => {
+    loadHistory()
+  }, [loadHistory])
 
   const openConversation = async (id) => {
     await loadConversation(id)
@@ -67,11 +68,34 @@ const HistoryPage = () => {
   }
 
   const handleRegenerate = async (id) => {
+    setRegeneratingId(id)
     try {
-      await api.post(`/history/${id}/regenerate`)
-      navigate("/studio")
+      const response = await api.post(`/history/${id}/regenerate`)
+      const newId = response.data?.data?.generation?.id
+      await loadHistory()
+
+      // The new job is queued on the render engine. Advance it in the
+      // background so its status and cover image land in the list.
+      if (newId) {
+        api
+          .get(`/generation/${newId}/status`)
+          .catch(() => {})
+          .finally(() => loadHistory())
+      }
     } catch (error) {
       console.error("Failed to regenerate:", error)
+    } finally {
+      setRegeneratingId(null)
+    }
+  }
+
+  const handleDeleteGeneration = async (id) => {
+    if (!confirm("Delete this generation and all of its images?")) return
+    try {
+      await api.delete(`/generation/${id}`)
+      await loadHistory()
+    } catch (error) {
+      console.error("Failed to delete generation:", error)
     }
   }
 
@@ -200,29 +224,67 @@ const HistoryPage = () => {
                   key={generation.id}
                   className="py-5 border-b border-border flex flex-col md:flex-row md:items-center justify-between gap-4 hover:bg-surface px-3 transition-colors"
                 >
-                  <div className="md:w-1/3">
-                    <p className="text-sm text-foreground font-medium truncate max-w-xs">
-                      {generation.prompt?.substring(0, 60) || "No prompt"}
-                    </p>
-                    <p className="text-xs text-muted mt-1">
-                      {generation.model?.name || "Unknown model"} ·{" "}
-                      {generation.imageCount || 0} image{(generation.imageCount || 0) === 1 ? "" : "s"}
-                    </p>
+                  <div className="md:w-1/3 flex items-center gap-3 min-w-0">
+                    {generation.coverImage ? (
+                      <a
+                        href={resolveAssetUrl(generation.coverImage.imageUrl)}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="shrink-0"
+                      >
+                        <img
+                          src={resolveAssetUrl(generation.coverImage.imageUrl)}
+                          alt={generation.prompt?.substring(0, 40) || "Generated image"}
+                          width={48}
+                          height={48}
+                          loading="lazy"
+                          className="w-12 h-12 rounded-sm object-cover border border-border"
+                        />
+                      </a>
+                    ) : (
+                      <div className="w-12 h-12 shrink-0 rounded-sm border border-border bg-surface" />
+                    )}
+                    <div className="min-w-0">
+                      <p className="text-sm text-foreground font-medium truncate max-w-xs">
+                        {generation.prompt?.substring(0, 60) || "No prompt"}
+                      </p>
+                      <p className="text-xs text-muted mt-1">
+                        {generation.model?.name || "Unknown model"} ·{" "}
+                        {generation.imageCount || 0} image{(generation.imageCount || 0) === 1 ? "" : "s"}
+                      </p>
+                    </div>
                   </div>
                   <span className={`inline-flex self-start md:self-center px-2.5 py-1 rounded-sm border text-[10px] font-semibold uppercase tracking-wider ${statusBadge(generation.status)}`}>
                     {generation.status}
                   </span>
-                  <div className="flex items-center gap-4">
+                  <div className="flex flex-wrap items-center gap-4">
                     <span className="text-xs text-muted">
                       {generation.createdAt
                         ? new Date(generation.createdAt).toLocaleDateString()
                         : "Unknown date"}
                     </span>
+                    {generation.coverImage && (
+                      <a
+                        href={resolveAssetUrl(`${generation.coverImage.imageUrl}?download=1`)}
+                        download
+                        className="inline-flex items-center gap-1 text-xs font-semibold uppercase tracking-wider text-blue hover:underline"
+                      >
+                        <Download size={13} />
+                        Download
+                      </a>
+                    )}
                     <button
                       onClick={() => handleRegenerate(generation.id)}
-                      className="btn-secondary px-5 py-2.5"
+                      disabled={regeneratingId === generation.id}
+                      className="btn-secondary px-5 py-2.5 disabled:opacity-60 disabled:cursor-not-allowed"
                     >
-                      Regenerate
+                      {regeneratingId === generation.id ? "Regenerating…" : "Regenerate"}
+                    </button>
+                    <button
+                      onClick={() => handleDeleteGeneration(generation.id)}
+                      className="text-xs font-medium text-muted hover:text-purple-deep uppercase tracking-wider transition-colors"
+                    >
+                      Delete
                     </button>
                   </div>
                 </div>

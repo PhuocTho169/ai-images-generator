@@ -96,7 +96,7 @@ const GoogleSignInButton = ({ onCredential, onError, disabled = false }) => {
         onClick={() =>
           onError?.("Google sign-in could not be loaded. Please use email instead.")
         }
-        className="btn-secondary w-full justify-center rounded-lg py-3 text-xs normal-case"
+        className="inline-flex h-12 w-full items-center justify-center gap-2.5 rounded-[10px] border border-border bg-surface px-4 text-sm font-medium text-foreground transition-colors duration-150 hover:border-blue/60 hover:text-blue focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue disabled:cursor-not-allowed disabled:opacity-50"
       >
         <GoogleIcon />
         <span>Continue with Google</span>

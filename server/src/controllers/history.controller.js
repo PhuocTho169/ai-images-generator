@@ -53,21 +53,9 @@ export const regenerateGenerationController = async (req, res, next) => {
       throw new UnauthorizedError("User not authenticated")
     }
 
-    const { prompt, negativePrompt, modelId, themeId, width, height, steps, cfgScale, seed } = req.body
+    const overrides = req.body || {}
 
-    const newGeneration = await regenerateGeneration(
-      generationId,
-      userId,
-      prompt,
-      negativePrompt,
-      modelId,
-      themeId,
-      width,
-      height,
-      steps,
-      cfgScale,
-      seed
-    )
+    const newGeneration = await regenerateGeneration(generationId, userId, overrides)
 
     res.status(201).json({
       success: true,

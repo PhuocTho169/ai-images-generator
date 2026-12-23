@@ -7,7 +7,6 @@ import ScrollVideoHero from "../components/landing/ScrollVideoHero"
 import AtelArchive from "../components/landing/AtelArchive"
 import AtelDimensions from "../components/landing/AtelDimensions"
 import AtelModels from "../components/landing/AtelModels"
-import AtelProcess from "../components/landing/AtelProcess"
 import AtelFooter from "../components/landing/AtelFooter"
 
 const LandingPage = () => {
@@ -60,7 +59,6 @@ const LandingPage = () => {
         <AtelArchive />
         <AtelDimensions />
         <AtelModels />
-        <AtelProcess />
       </main>
       <AtelFooter />
     </div>

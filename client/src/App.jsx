@@ -70,9 +70,6 @@ const App = () => {
                 <NavLink to="/history" className={navLinkClass}>
                   History
                 </NavLink>
-                <NavLink to="/profile" className={navLinkClass}>
-                  Profile
-                </NavLink>
               </nav>
 
               <div className="flex items-center gap-6">

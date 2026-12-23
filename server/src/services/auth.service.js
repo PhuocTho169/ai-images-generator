@@ -35,6 +35,7 @@ const userSafeFields = {
   username: true,
   email: true,
   avatar: true,
+  settings: true,
 }
 
 export const register = async (username, email, password) => {
@@ -98,6 +99,7 @@ export const login = async (email, password) => {
     username: user.username,
     email: user.email,
     avatar: user.avatar,
+    settings: user.settings,
   }
 
   const accessToken = generateAccessToken(user.id, user.username)
@@ -169,10 +171,23 @@ export const googleLogin = async (credential) => {
   })
 
   if (user) {
-    if (!user.googleId) {
+    const needsGoogleId = !user.googleId
+    // Sync the Google account photo on every sign-in when the user has no
+    // avatar yet, still has the placeholder default, or already uses a
+    // Google-hosted photo (its URL can change). Keep manually set avatars.
+    const needsAvatar =
+      Boolean(payload.picture) &&
+      (!user.avatar ||
+        user.avatar === "/assets/avatars/default.png" ||
+        user.avatar.includes("googleusercontent.com"))
+
+    if (needsGoogleId || needsAvatar) {
       user = await prisma.user.update({
         where: { id: user.id },
-        data: { googleId: payload.sub },
+        data: {
+          ...(needsGoogleId && { googleId: payload.sub }),
+          ...(needsAvatar && { avatar: payload.picture }),
+        },
       })
     }
   } else {
@@ -196,6 +211,7 @@ export const googleLogin = async (credential) => {
     username: user.username,
     email: user.email,
     avatar: user.avatar,
+    settings: user.settings,
   }
 
   const accessToken = generateAccessToken(user.id, user.username)
@@ -247,6 +263,7 @@ export const refreshAuthToken = async (token) => {
       username: user.username,
       email: user.email,
       avatar: user.avatar,
+      settings: user.settings,
     },
     accessToken,
     refreshToken: newRefreshToken,

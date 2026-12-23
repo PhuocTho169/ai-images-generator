@@ -5,7 +5,6 @@ import RegisterPage from "./pages/RegisterPage"
 import GeneratorPage from "./pages/GeneratorPage"
 import GalleryPage from "./pages/GalleryPage"
 import HistoryPage from "./pages/HistoryPage"
-import ProfilePage from "./pages/ProfilePage"
 import App from "./App"
 import { AuthProvider } from "./contexts/AuthContext"
 
@@ -27,7 +26,6 @@ export const router = createBrowserRouter([
       { path: "studio", element: <GeneratorPage /> },
       { path: "gallery", element: <GalleryPage /> },
       { path: "history", element: <HistoryPage /> },
-      { path: "profile", element: <ProfilePage /> },
     ],
   },
 ])

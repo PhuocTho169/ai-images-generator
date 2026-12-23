@@ -79,6 +79,67 @@ const resolveAssetUrl = (url) => {
   return `${apiOrigin}${url.startsWith("/") ? "" : "/"}${url}`
 }
 
-export { api, axios, resolveAssetUrl }
+/**
+ * Consume the generation progress SSE stream. Uses fetch (not EventSource) so
+ * the Bearer access token can be sent. Resolves when the stream closes; the
+ * caller should fall back to polling if it closes before a `done` event.
+ */
+const streamGeneration = async (generationId, handlers = {}, signal) => {
+  const base = import.meta.env.VITE_API_URL || "/api/v1"
+  const token = localStorage.getItem("accessToken")
+
+  const response = await fetch(`${base}/generation/${generationId}/events`, {
+    headers: {
+      Accept: "text/event-stream",
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+    },
+    signal,
+    cache: "no-store",
+  })
+
+  if (!response.ok || !response.body) {
+    throw new Error(`Progress stream failed (${response.status})`)
+  }
+
+  const reader = response.body.getReader()
+  const decoder = new TextDecoder()
+  let buffer = ""
+
+  const dispatch = (block) => {
+    let event = "message"
+    const dataLines = []
+
+    for (const line of block.split("\n")) {
+      if (line.startsWith("event:")) event = line.slice(6).trim()
+      else if (line.startsWith("data:")) dataLines.push(line.slice(5).trim())
+    }
+
+    if (dataLines.length === 0) return
+
+    try {
+      handlers[event]?.(JSON.parse(dataLines.join("\n")))
+    } catch {
+      // Ignore malformed frames; the next one will likely be valid.
+    }
+  }
+
+  while (true) {
+    const { value, done } = await reader.read()
+    if (done) break
+
+    buffer += decoder.decode(value, { stream: true })
+
+    let index
+    while ((index = buffer.indexOf("\n\n")) !== -1) {
+      const block = buffer.slice(0, index)
+      buffer = buffer.slice(index + 2)
+      dispatch(block)
+    }
+  }
+
+  if (buffer.trim()) dispatch(buffer)
+}
+
+export { api, axios, resolveAssetUrl, streamGeneration }
 export default api
 

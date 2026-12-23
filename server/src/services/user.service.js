@@ -2,6 +2,14 @@ import prisma from "../../prisma/database.utils.js"
 import { AppError, NotFoundError, BadRequestError, ConflictError } from "../errors/index.js"
 import bcrypt from "bcryptjs"
 
+// User-facing preferences stored as JSON on the user row. Unknown keys are
+// ignored so the endpoint can only ever touch the settings we support.
+export const DEFAULT_USER_SETTINGS = {
+  autoEnhance: true,
+  emailNotifications: false,
+  saveToGallery: true,
+}
+
 /**
  * Get the current user
  * @param {string} userId - The user ID
@@ -15,6 +23,7 @@ export const getCurrentUser = async (userId) => {
       username: true,
       email: true,
       avatar: true,
+      settings: true,
       createdAt: true,
       updatedAt: true,
     },
@@ -63,7 +72,47 @@ export const updateUserProfile = async (userId, data) => {
       username: true,
       email: true,
       avatar: true,
+      settings: true,
       createdAt: true,
+    },
+  })
+
+  return user
+}
+
+/**
+ * Merge a partial preference patch into the user's stored settings.
+ * @param {string} userId
+ * @param {Object} patch
+ */
+export const updateUserSettings = async (userId, patch = {}) => {
+  const existing = await prisma.user.findUnique({
+    where: { id: userId },
+    select: { settings: true },
+  })
+
+  if (!existing) {
+    throw new NotFoundError("User not found")
+  }
+
+  const current = { ...DEFAULT_USER_SETTINGS, ...(existing.settings || {}) }
+  const next = { ...current }
+
+  for (const key of Object.keys(DEFAULT_USER_SETTINGS)) {
+    if (typeof patch[key] === "boolean") {
+      next[key] = patch[key]
+    }
+  }
+
+  const user = await prisma.user.update({
+    where: { id: userId },
+    data: { settings: next },
+    select: {
+      id: true,
+      username: true,
+      email: true,
+      avatar: true,
+      settings: true,
     },
   })
 

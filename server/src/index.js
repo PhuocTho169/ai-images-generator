@@ -20,6 +20,7 @@ import generationRoutes from "./routes/generation.routes.js"
 import chatRoutes from "./routes/chat.routes.js"
 import galleryRoutes from "./routes/gallery.routes.js"
 import historyRoutes from "./routes/history.routes.js"
+import presetRoutes from "./routes/preset.routes.js"
 
 import config from "./config/env.config.js"
 import { corsConfig } from "./config/cors.config.js"
@@ -45,11 +46,12 @@ app.use(cookieParser())
 // Sanitize data
 app.use(mongoSanitize())
 
-// Parse JSON bodies
-app.use(express.json({ limit: "10mb" }))
+// Parse JSON bodies. Reference images are sent as base64 data URLs for
+// image-to-image, so the limit must cover a few MB of image data.
+app.use(express.json({ limit: "25mb" }))
 
 // Parse URL-encoded bodies
-app.use(express.urlencoded({ extended: true, limit: "10mb" }))
+app.use(express.urlencoded({ extended: true, limit: "25mb" }))
 
 // Rate limiting
 app.use(rateLimitMiddleware)
@@ -77,6 +79,7 @@ app.use("/api/v1/generation", generationRoutes)
 app.use("/api/v1/chat", chatRoutes)
 app.use("/api/v1/gallery", galleryRoutes)
 app.use("/api/v1/history", historyRoutes)
+app.use("/api/v1/presets", presetRoutes)
 
 // 404 handler (must be before error middleware)
 app.use(notFoundMiddleware)

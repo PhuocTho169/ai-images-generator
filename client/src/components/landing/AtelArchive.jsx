@@ -1,3 +1,4 @@
+import { motion, useReducedMotion } from "framer-motion"
 import { HaloReel } from "../ui/halo-reel"
 import { Reveal } from "../ui/reveal"
 
@@ -10,13 +11,20 @@ const REEL_ITEMS = [
 ]
 
 const AtelArchive = () => {
+  const reduceMotion = useReducedMotion()
+
   return (
     <section
       id="archive"
       className="relative w-full overflow-hidden border-y border-border bg-obsidian py-24 md:py-28"
     >
-      {/* Cool ambient glow behind the ring */}
-      <div className="pointer-events-none absolute -top-24 left-1/2 h-[680px] w-[680px] -translate-x-1/2 rounded-full bg-purple/10 blur-[160px]" />
+      {/* Cool ambient glow behind the ring — it breathes slowly */}
+      <motion.div
+        aria-hidden="true"
+        animate={reduceMotion ? undefined : { opacity: [0.55, 1, 0.55] }}
+        transition={{ duration: 12, repeat: Infinity, ease: "easeInOut" }}
+        className="pointer-events-none absolute -top-24 left-1/2 h-[680px] w-[680px] -translate-x-1/2 rounded-full bg-purple/10 blur-[160px]"
+      />
 
       <div className="relative z-10 max-w-7xl mx-auto px-6 md:px-12">
         <Reveal className="mb-6 text-center">

@@ -1,6 +1,11 @@
-import { useMemo, useState } from "react"
+import { useMemo, useRef, useState } from "react"
 import { useNavigate } from "react-router-dom"
-import { motion, useReducedMotion } from "framer-motion"
+import {
+  motion,
+  useReducedMotion,
+  useScroll,
+  useTransform,
+} from "framer-motion"
 import {
   ChevronDown,
   Image as ImageIcon,
@@ -26,13 +31,39 @@ const HALFTONE = {
   WebkitMaskImage: "radial-gradient(ellipse at center, #000 20%, transparent 72%)",
 }
 
+// Fireflies that drift around the hero. Values are fixed so the layout does
+// not change between renders.
+const FIREFLIES = [
+  { left: "6%", top: "32%", size: 3, color: "#8FC6D4", dur: 10, delay: 0, fx: 16, fy: -24 },
+  { left: "11%", top: "64%", size: 2, color: "#b3a3f4", dur: 12, delay: 1.2, fx: -12, fy: -18 },
+  { left: "18%", top: "44%", size: 4, color: "#CFE8EC", dur: 9, delay: 0.5, fx: 10, fy: -28 },
+  { left: "24%", top: "75%", size: 2, color: "#8FC6D4", dur: 13, delay: 2.1, fx: -18, fy: 20 },
+  { left: "28%", top: "22%", size: 3, color: "#b3a3f4", dur: 11, delay: 0.9, fx: 14, fy: -22 },
+  { left: "40%", top: "13%", size: 2, color: "#8FC6D4", dur: 14, delay: 3.2, fx: 20, fy: 14 },
+  { left: "58%", top: "16%", size: 2, color: "#CFE8EC", dur: 12, delay: 1.7, fx: -16, fy: 16 },
+  { left: "66%", top: "78%", size: 3, color: "#8FC6D4", dur: 9.5, delay: 0.3, fx: -10, fy: -24 },
+  { left: "72%", top: "24%", size: 2, color: "#b3a3f4", dur: 13, delay: 2.6, fx: 16, fy: 18 },
+  { left: "78%", top: "56%", size: 4, color: "#8FC6D4", dur: 8.5, delay: 1.1, fx: -14, fy: -26 },
+  { left: "84%", top: "34%", size: 2, color: "#CFE8EC", dur: 12, delay: 0.7, fx: 12, fy: -16 },
+  { left: "90%", top: "70%", size: 3, color: "#b3a3f4", dur: 10, delay: 3.5, fx: -16, fy: -20 },
+]
+
 const KivviHero = () => {
   const navigate = useNavigate()
   const reduceMotion = useReducedMotion()
   const [prompt, setPrompt] = useState("")
   const [chip, setChip] = useState("Video")
+  const heroRef = useRef(null)
 
   const ideas = useMemo(() => IDEAS, [])
+
+  // The hero copy lifts and fades gently as the page scrolls to the showcase.
+  const { scrollYProgress } = useScroll({
+    target: heroRef,
+    offset: ["start start", "end start"],
+  })
+  const contentY = useTransform(scrollYProgress, [0, 1], [0, -72])
+  const contentOpacity = useTransform(scrollYProgress, [0, 0.8], [1, 0])
 
   const handleSubmit = (event) => {
     event.preventDefault()
@@ -48,6 +79,7 @@ const KivviHero = () => {
   return (
     <section
       id="top"
+      ref={heroRef}
       className="relative overflow-hidden bg-obsidian px-6 pb-24 pt-32 md:pb-32 md:pt-40"
     >
       {/* Halftone aura behind the wordmark */}
@@ -75,7 +107,37 @@ const KivviHero = () => {
         />
       </div>
 
-      <div className="relative mx-auto max-w-4xl text-center">
+      {/* Fireflies drifting through the hero */}
+      {!reduceMotion && (
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 overflow-hidden"
+        >
+          {FIREFLIES.map((fly, index) => (
+            <span
+              key={index}
+              className="firefly absolute rounded-full"
+              style={{
+                left: fly.left,
+                top: fly.top,
+                width: fly.size,
+                height: fly.size,
+                backgroundColor: fly.color,
+                boxShadow: `0 0 ${fly.size * 4}px ${fly.size}px ${fly.color}66`,
+                "--dur": `${fly.dur}s`,
+                "--delay": `${fly.delay}s`,
+                "--fx": `${fly.fx}px`,
+                "--fy": `${fly.fy}px`,
+              }}
+            />
+          ))}
+        </div>
+      )}
+
+      <motion.div
+        style={reduceMotion ? undefined : { y: contentY, opacity: contentOpacity }}
+        className="relative mx-auto max-w-4xl text-center"
+      >
         <motion.div
           initial={reduceMotion ? false : { opacity: 0, y: 14 }}
           animate={{ opacity: 1, y: 0 }}
@@ -214,7 +276,7 @@ const KivviHero = () => {
             <span>Scroll down</span>
           </button>
         </div>
-      </div>
+      </motion.div>
     </section>
   )
 }

@@ -1,6 +1,12 @@
 import { useEffect, useRef, useState } from "react"
 import { Link } from "react-router-dom"
-import { AnimatePresence, motion, useReducedMotion } from "framer-motion"
+import {
+  AnimatePresence,
+  motion,
+  useReducedMotion,
+  useScroll,
+  useTransform,
+} from "framer-motion"
 import { ArrowLeft, ArrowRight, Pause, Play } from "lucide-react"
 
 // Three cinematic chapters. The videos live in client/public/videos, so they
@@ -79,8 +85,15 @@ const VideoBackground = ({ activeIndex, videoRefs, reduceMotion }) => (
       <motion.div
         key={chapter.id}
         initial={false}
-        animate={{ opacity: index === activeIndex ? 1 : 0 }}
-        transition={{ duration: reduceMotion ? 0.01 : 1.1, ease: "easeInOut" }}
+        animate={{
+          opacity: index === activeIndex ? 1 : 0,
+          // A slow Ken Burns zoom keeps the current chapter alive.
+          scale: index === activeIndex ? 1 : 1.06,
+        }}
+        transition={{
+          opacity: { duration: reduceMotion ? 0.01 : 1.1, ease: "easeInOut" },
+          scale: { duration: reduceMotion ? 0.01 : 7, ease: "easeOut" },
+        }}
         className="absolute inset-0 h-full w-full"
         style={{ zIndex: index === activeIndex ? 10 : 0 }}
       >
@@ -109,9 +122,17 @@ const VideoBackground = ({ activeIndex, videoRefs, reduceMotion }) => (
 
 const ScrollVideoHero = () => {
   const videoRefs = useRef([])
+  const sectionRef = useRef(null)
   const [activeIndex, setActiveIndex] = useState(0)
   const [paused, setPaused] = useState(false)
   const reduceMotion = useReducedMotion()
+
+  // The chapter copy drifts slowly as the showcase scrolls past.
+  const { scrollYProgress } = useScroll({
+    target: sectionRef,
+    offset: ["start start", "end end"],
+  })
+  const copyY = useTransform(scrollYProgress, [0, 1], [36, -36])
 
   const total = CHAPTERS.length
 
@@ -157,6 +178,7 @@ const ScrollVideoHero = () => {
   return (
     <section
       id="showcase"
+      ref={sectionRef}
       className="relative h-[100svh] min-h-[640px] w-full overflow-hidden bg-charcoal"
     >
       <VideoBackground
@@ -177,6 +199,7 @@ const ScrollVideoHero = () => {
             initial={reduceMotion ? false : "hidden"}
             animate="visible"
             exit={{ opacity: 0, transition: { duration: reduceMotion ? 0.01 : 0.3 } }}
+            style={reduceMotion ? undefined : { y: copyY }}
             className="pointer-events-none w-full max-w-6xl"
           >
             <motion.div variants={fadeIn} className="mb-7 flex items-center gap-4">
@@ -307,9 +330,14 @@ const ScrollVideoHero = () => {
         </motion.div>
       </div>
 
-      <span className="pointer-events-none absolute bottom-8 right-8 z-40 hidden text-[10px] uppercase tracking-[0.3em] text-white/35 md:block">
+      <motion.span
+        aria-hidden="true"
+        animate={reduceMotion ? undefined : { opacity: [0.35, 0.75, 0.35] }}
+        transition={{ duration: 3.2, repeat: Infinity, ease: "easeInOut" }}
+        className="pointer-events-none absolute bottom-8 right-8 z-40 hidden text-[10px] uppercase tracking-[0.3em] text-white/35 md:block"
+      >
         Click to continue
-      </span>
+      </motion.span>
     </section>
   )
 }

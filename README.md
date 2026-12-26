@@ -4,447 +4,477 @@
 
 # Kivvi — AI Creative Studio
 
-### Turn words into stunning AI artwork.
+### Biến câu chữ thành tác phẩm nghệ thuật AI.
 
-A full-stack AI image generator powered by **Stable Diffusion** and **FLUX** running on **Google Colab**, with a cinematic React studio, a Kivvi chat assistant, gallery, and generation history.
-
-[![React](https://img.shields.io/badge/React-18-61DAFB?logo=react&logoColor=black&style=for-the-badge)](https://react.dev)
-[![Vite](https://img.shields.io/badge/Vite-5-646CFF?logo=vite&logoColor=white&style=for-the-badge)](https://vitejs.dev)
-[![Tailwind CSS](https://img.shields.io/badge/Tailwind-3-06B6D4?logo=tailwindcss&logoColor=white&style=for-the-badge)](https://tailwindcss.com)
-[![Node.js](https://img.shields.io/badge/Node.js-20+-339933?logo=nodedotjs&logoColor=white&style=for-the-badge)](https://nodejs.org)
-[![Express](https://img.shields.io/badge/Express-4-000000?logo=express&logoColor=white&style=for-the-badge)](https://expressjs.com)
-[![PostgreSQL](https://img.shields.io/badge/PostgreSQL-15-4169E1?logo=postgresql&logoColor=white&style=for-the-badge)](https://www.postgresql.org)
-[![Prisma](https://img.shields.io/badge/Prisma-5-2D3748?logo=prisma&logoColor=white&style=for-the-badge)](https://www.prisma.io)
-[![Docker](https://img.shields.io/badge/Docker-Ready-2496ED?logo=docker&logoColor=white&style=for-the-badge)](https://www.docker.com)
+Ứng dụng tạo ảnh AI full-stack: **React + Vite** ở frontend, **Express + Prisma + PostgreSQL** ở backend, và **ComfyUI (Stable Diffusion / FLUX)** chạy trên **Google Colab** qua tunnel ngrok. Studio có trợ lý chat **Kivvi**, thư viện ảnh, lịch sử tạo ảnh và lịch sử chat.
 
 </div>
 
 ---
 
-<div align="center">
-  <img src="./client/public/banner1.png" alt="Kivvi showcase" width="100%" />
-</div>
+## Mục lục
 
-## 📖 Table of Contents
+- [Tổng quan](#tổng-quan)
+- [Cấu trúc thư mục](#cấu-trúc-thư-mục)
+- [Tính năng](#tính-năng)
+- [Kiến trúc](#kiến-trúc)
+- [Công nghệ](#công-nghệ)
+- [Yêu cầu](#yêu-cầu)
+- [Cài đặt và chạy](#cài-đặt-và-chạy)
+- [Biến môi trường](#biến-môi-trường)
+- [Docker](#docker)
+- [Thiết lập AI trên Google Colab](#thiết-lập-ai-trên-google-colab)
+- [Cơ sở dữ liệu](#cơ-sở-dữ-liệu)
+- [Model và Theme](#model-và-theme)
+- [API Reference](#api-reference)
+- [Kiểm thử](#kiểm-thử)
+- [Bảo mật](#bảo-mật)
+- [Xử lý sự cố](#xử-lý-sự-cố)
 
-- [✨ Overview](#-overview)
-- [🚀 Features](#-features)
-- [🏗️ Architecture](#️-architecture)
-- [🧰 Tech Stack](#-tech-stack)
-- [📋 Prerequisites](#-prerequisites)
-- [⚙️ Installation](#️-installation)
-- [🔐 Configuration](#-configuration)
-- [🐳 Docker Deployment](#-docker-deployment)
-- [☁️ Google Colab AI Setup](#️-google-colab-ai-setup)
-- [🗄️ Database](#️-database)
-- [🎨 AI Models](#-ai-models)
-- [🖼️ Themes](#️-themes)
-- [🤖 Kivvi Chat Assistant](#-kivvi-chat-assistant)
-- [📡 API Reference](#-api-reference)
-- [🎯 Usage](#-usage)
-- [📸 Gallery](#-gallery)
-- [🛠️ Troubleshooting](#️-troubleshooting)
-- [🤝 Contributing](#-contributing)
-- [📄 License](#-license)
+---
 
-## ✨ Overview
+## Tổng quan
 
-**Kivvi** is a complete AI image generation platform with a polished, editorial-style interface. Users describe what they want in natural language, pick a model and style, and receive high-quality generated images — all backed by GPU inference running for free on Google Colab.
+Kivvi gồm ba phần:
 
-The system is split into three clear layers:
+| Lớp | Trách nhiệm | Thư mục |
+| --- | --- | --- |
+| **Client (React + Vite)** | Landing page, đăng nhập, studio tạo ảnh, chat, gallery, history | `client/` |
+| **Backend (Express)** | Auth, validate, nghiệp vụ, điều phối ComfyUI, PostgreSQL, proxy ảnh | `server/` |
+| **AI Inference (Colab)** | Script cài ComfyUI, workflow JSON, manifest model, tunnel ngrok | `infrastructure/ai-infusion/` |
 
-| Layer | Responsibility |
-| --- | --- |
-| 🖥️ **Client (React)** | Landing page, authentication, generation studio, chat assistant, gallery, history, profile |
-| ⚙️ **Backend (Node.js / Express)** | Auth, validation, business logic, ComfyUI orchestration, PostgreSQL, image proxy |
-| 🎨 **AI Inference (Google Colab)** | ComfyUI workflows, model loading, GPU-accelerated generation, tunnel exposure |
+Quy trình tạo ảnh: `PENDING → QUEUED → PROCESSING → COMPLETED` (hoặc `FAILED` / `CANCELLED`). Client theo dõi tiến độ qua SSE, có polling dự phòng. Ảnh hoàn tất được lưu vào `server/storage/` và trả về qua proxy của backend.
 
-## 🚀 Features
+---
 
-- 🔐 **Authentication** — Email/password with JWT access + refresh tokens, plus **Google Sign-In**
-- 🎨 **AI Generation Studio** — Prompt, negative prompt, resolution, model selection, live status polling
-- 🧠 **Kivvi Chat Assistant** — Conversational assistant that can turn a sentence into an image prompt
-- 🖼️ **Multiple Models** — FLUX.1 Dev and a curated set of Stable Diffusion 1.5 checkpoints
-- 🌌 **5 Artistic Themes** — Anime, Cinematic, Realistic, Fantasy, Digital Art
-- 📚 **Gallery & History** — Browse, filter, download, delete, and regenerate previous work
-- 👤 **Profile Management** — Update account details and change password
-- 🔒 **Secure by Default** — Helmet, rate limiting, Joi/Zod validation, bcrypt, httpOnly refresh cookies
-- 🐳 **Docker Ready** — One-command stack with PostgreSQL, backend, and frontend
-- ☁️ **Free GPU Inference** — Google Colab + ComfyUI + ngrok/cloudflared tunnel
-
-## 🏗️ Architecture
+## Cấu trúc thư mục
 
 ```
-┌────────────────────┐        HTTPS / JSON        ┌────────────────────┐
-│   React + Vite     │  ───────────────────────▶  │  Express Backend   │
-│   (Kivvi Studio)   │  ◀───────────────────────  │  /api/v1/*         │
-└────────────────────┘                            └─────────┬──────────┘
-                                                            │
-                                       ┌────────────────────┼────────────────────┐
-                                       │                    │                    │
-                                 ┌─────▼─────┐      ┌───────▼───────┐   ┌────────▼────────┐
-                                 │ PostgreSQL│      │  ComfyUI API  │   │  Gemini Chat    │
-                                 │  (Prisma) │      │ (Colab + GPU) │   │  (OpenAI-compat)│
-                                 └───────────┘      └───────────────┘   └─────────────────┘
+ai-images-generator/
+├── client/                       # React + Vite
+│   ├── public/                   # Ảnh, video, logo dùng cho landing
+│   └── src/
+│       ├── pages/                # Landing, Login, Register, Generator, Gallery, History
+│       ├── components/
+│       │   ├── landing/          # Header, Hero, ScrollVideoHero, Archive, Dimensions, Models, Footer
+│       │   ├── studio/           # StudioLayout (chat + prompt + presets + flows + settings)
+│       │   └── ui/               # Modal, UserAvatar, GoogleSignInButton, arc-gallery, halo-reel, reveal
+│       ├── contexts/             # AuthContext
+│       ├── stores/               # Zustand: ChatStore, GenerationStore, ModelStore, ThemeStore
+│       ├── services/             # Axios instance + interceptor refresh + SSE streamGeneration
+│       └── lib/                  # Tiện ích (utils, google)
+├── server/                       # Express + Prisma
+│   ├── prisma/                   # schema.prisma, seed.js, database.utils.js
+│   ├── src/
+│   │   ├── config/               # env, jwt, cors, ai, llm, app
+│   │   ├── controllers/          # auth, user, model, theme, generation, gallery, history, chat, preset
+│   │   ├── services/             # auth, user, model, theme, generation, comfyui, image, storage, chat, chatHistory, history, preset
+│   │   ├── routes/               # Route cho từng nhóm API
+│   │   ├── middlewares/          # authenticate, error, not-found, rate-limit, validate, async-handler
+│   │   ├── validator/            # auth, user, generation, common
+│   │   └── errors/               # AppError và các lỗi con
+│   └── test.service/             # Test service bằng Vitest
+├── infrastructure/ai-infusion/
+│   ├── colab/                    # setup.py, start_comfyui.py
+│   ├── workflows/                # flux_dev.json, sd15.json, sdxl.json
+│   └── model-manifest.json       # Ánh xạ model → checkpoint, workflow, theme
+├── docker-compose.yml
+├── pnpm-workspace.yaml
+└── package.json
 ```
 
-**Generation flow:** `PENDING → QUEUED → PROCESSING → COMPLETED` (or `FAILED` / `CANCELLED`). The client polls the status endpoint, and finished images are served through the backend image proxy.
+---
 
-## 🧰 Tech Stack
+## Tính năng
+
+### Landing page (`/`)
+- **AtelHeader**: thanh điều hướng dính theo scroll, menu mobile, chuyển section mượt.
+- **SectionRail**: rail cố định bên trái để nhảy nhanh giữa các section.
+- **KivviHero**: hero với ảnh thẻ xoay, hiệu ứng đom đóm, gợi ý ý tưởng.
+- **ScrollVideoHero**: 3 chương video cuộn trang (`/videos/banner1.mp4`, `banner2.mp4`, `banner3.mp4`).
+- **AtelArchive**: vòng xoay tác phẩm (`HaloReel`) với ảnh `wall2`–`wall6`.
+- **AtelDimensions**: khu vực giới thiệu phong cách kèm prompt mẫu.
+- **AtelModels**: giới thiệu 5 model kèm ảnh `model1`–`model5`.
+- **AtelFooter**: chân trang.
+- Scroll-snap từng section, thanh tiến độ scroll, tôn trọng `prefers-reduced-motion`.
+
+### Xác thực
+- Đăng ký / đăng nhập bằng email + mật khẩu. Trang đăng nhập đi **2 bước**: nhập email, sau đó nhập mật khẩu.
+- **Google Sign-In** (Google Identity Services) — bật khi có `GOOGLE_CLIENT_ID` / `VITE_GOOGLE_CLIENT_ID`.
+- JWT **access token** lưu ở `localStorage`, **refresh token** lưu trong cookie `httpOnly`.
+- Axios interceptor tự động gọi `/auth/refresh` khi gặp 401 rồi thử lại request.
+- `/auth/me` kiểm tra phiên khi tải app; `App.jsx` chuyển hướng người dùng đã đăng nhập sang `/studio` và chặn route riêng tư khi chưa đăng nhập.
+
+### Studio (`/studio`)
+- **Chat với Kivvi**: nhập yêu cầu bằng ngôn ngữ tự nhiên; trợ lý trả lời và tạo prompt ảnh khi cần. Hội thoại được lưu trong DB, hiển thị ở sidebar, mở lại được.
+- **Tạo ảnh từ prompt**: prompt, negative prompt, chọn model, tỉ lệ khung hình, số lượng ảnh (tối đa 4), seed.
+- **Ảnh tham chiếu (Image-to-Image)**: tải ảnh lên để làm ảnh gốc, có thanh điều chỉnh `denoise`.
+- **Prompt Presets**: lưu, áp dụng, xóa bộ prompt + cấu hình của người dùng.
+- **Flows**: các mẫu luồng — Prompt → Image, Image → Image, Batch Generate (dùng được); Style Mixer (sắp ra mắt).
+- **Theo dõi tiến độ**: stream SSE `/generation/:id/events`, hiển thị trạng thái, vị trí hàng đợi, seed; polling dự phòng; hỗ trợ hủy (cancel).
+- **Settings**: bật/tắt `autoEnhance`, `emailNotifications`, `saveToGallery`; xem hồ sơ, đăng xuất.
+- **Account menu**: quản lý tài khoản, điều khoản, đăng xuất.
+- Chat có fallback định tuyến theo từ khóa ở client khi backend chưa cấu hình model.
+
+### Gallery (`/gallery`)
+- Lưới ảnh đã lưu, phân trang 20 ảnh/trang.
+- Tải ảnh xuống (`?download=1`), xóa ảnh, tạo lại (regenerate) từ ảnh đã có, phóng to xem.
+
+### History (`/history`)
+- Tab **Chats**: danh sách hội thoại, mở lại, xóa, tạo chat mới.
+- Tab **Generations**: lịch sử tạo ảnh, lọc theo trạng thái, phân trang, regenerate, xóa.
+
+### Backend
+- Xác thực JWT, refresh token có hash và thu hồi.
+- Validate đầu vào, helmet, CORS, rate limit, chống injection, log bằng Pino.
+- Proxy ảnh công khai `/api/v1/generation/image/:imageId` (dùng UUID thay cho auth vì thẻ `<img>` không gửi được header).
+- Hỗ trợ upscale, hủy job, xóa generation.
+- Lưu ảnh vào đĩa (`IMAGE_STORAGE_PATH`), phục vụ lại qua backend.
+
+---
+
+## Kiến trúc
+
+```
+┌────────────────────┐        HTTPS / JSON + SSE        ┌────────────────────┐
+│   React + Vite     │  ───────────────────────────▶    │  Express Backend   │
+│   Kivvi Studio     │  ◀───────────────────────────    │  /api/v1/*         │
+└────────────────────┘                                  └─────────┬──────────┘
+                                                                  │
+                                     ┌────────────────────────────┼───────────────────────────┐
+                                     │                            │                           │
+                              ┌──────▼──────┐            ┌────────▼────────┐       ┌─────────▼────────┐
+                              │ PostgreSQL  │            │   ComfyUI API   │       │  Gemini Chat     │
+                              │  (Prisma)   │            │  (Colab + GPU)  │       │ (OpenAI-compat)  │
+                              └─────────────┘            └─────────────────┘       └──────────────────┘
+```
+
+---
+
+## Công nghệ
 
 **Frontend**
-`React 18` · `Vite` · `React Router` · `Axios` · `Tailwind CSS` · `Zustand` · `Framer Motion` · `React Hook Form` · `Zod` · `Lucide` icons
+`React 18` · `Vite 5` · `React Router 6` · `Axios` · `Tailwind CSS 3` · `Zustand` · `Framer Motion` · `React Hook Form` · `Zod` · `Lucide React`
 
 **Backend**
-`Node.js` · `Express` · `Prisma ORM` · `PostgreSQL` · `JWT` · `bcrypt` · `Helmet` · `express-rate-limit` · `Pino` · `Zod`
+`Node.js` · `Express 4` · `Prisma 5` · `PostgreSQL 15` · `jsonwebtoken` · `bcryptjs` · `Helmet` · `express-rate-limit` · `Pino` · `Zod` · `google-auth-library`
 
-**AI & Infrastructure**
-`Google Colab` · `ComfyUI` · `PyTorch` · `Safetensors` · `ngrok` / `cloudflared` · `Docker` + `Docker Compose`
+**AI & hạ tầng**
+`Google Colab` · `ComfyUI` · `PyTorch` · `Safetensors` · `ngrok` · `Docker` + `Docker Compose` · `Vitest`
 
-## 📋 Prerequisites
+---
 
-| Requirement | Version |
+## Yêu cầu
+
+| Thành phần | Phiên bản |
 | --- | --- |
-| 🟢 Node.js | v20 or higher |
-| 📦 pnpm | v8 or higher |
-| 🐘 PostgreSQL | v15 or higher (or Docker) |
-| 🐳 Docker + Compose | Optional, recommended |
-| ☁️ Google Colab account | For AI inference |
-| 🔑 Google OAuth Client ID | For Google Sign-In (optional) |
-| 🧠 Gemini API key | For the chat assistant (optional) |
+| Node.js | 20 trở lên |
+| pnpm | 8 trở lên (workspace dùng pnpm) |
+| PostgreSQL | 15 trở lên (hoặc dùng Docker) |
+| Docker + Compose | Tùy chọn |
+| Tài khoản Google Colab | Có GPU để chạy AI |
+| Google OAuth Client ID | Tùy chọn, cho Google Sign-In |
+| Gemini API key | Tùy chọn, cho trợ lý chat |
 
-## ⚙️ Installation
+---
 
-### 1. Clone the repository
+## Cài đặt và chạy
+
+### 1. Clone repo
 
 ```bash
 git clone https://github.com/PhuocTho169/ai-images-generator.git
 cd ai-images-generator
 ```
 
-### 2. Install dependencies (pnpm workspace)
+### 2. Cài dependencies
 
 ```bash
 pnpm install
 ```
 
-### 3. Configure the server
+### 3. Cấu hình backend
+
+```bash
+cp server/.env.example server/.env
+# Sửa server/.env: DATABASE_URL, JWT secrets, COMFYUI_BASE_URL, (tùy chọn) GOOGLE_CLIENT_ID, GEMINI_API_KEY
+```
+
+> File `server/.env.example` có dòng `[TEMPLATE]` ở đầu. Có thể xóa dòng này khi tạo `server/.env`.
+
+### 4. Tạo database và seed dữ liệu
 
 ```bash
 cd server
-cp .env.example .env
-# Edit .env with your database, JWT secrets, Colab tunnel URL, and API keys
-```
-
-### 4. Set up the database
-
-```bash
-# Create tables
 pnpm prisma migrate dev --name init
-
-# Seed 6 AI models and 5 themes
 pnpm prisma db seed
 ```
 
-### 5. Start the backend
+Seed tạo **6 model** và **5 theme** từ `server/prisma/seed.js`.
+
+### 5. Chạy backend
 
 ```bash
-pnpm dev
-# → http://localhost:5000
+cd server
+pnpm dev          # → http://localhost:5000
 ```
 
-### 6. Start the frontend
+### 6. Chạy frontend
 
 ```bash
-cd ../client
-cp .env.example .env   # if present
-pnpm dev
-# → http://localhost:5173
+cd client
+pnpm dev          # → http://localhost:5173
 ```
 
-> 💡 The Vite dev server proxies `/api` to the backend, so the frontend works on both `localhost` and tunnel domains.
+Vite proxy `/api` sang `http://localhost:5000` (đổi bằng `VITE_API_PROXY_TARGET`). Dev server cho phép host `*.ngrok-free.dev` và `*.ngrok-free.app`.
 
-## 🔐 Configuration
+---
 
-### Server — `server/.env`
+## Biến môi trường
+
+### `server/.env`
 
 ```env
-# Application
 NODE_ENV=development
 PORT=5000
 
-# Database
 DATABASE_URL=postgresql://postgres:password@localhost:5432/ai_images_generator?schema=public
 
-# JWT Authentication
 JWT_ACCESS_SECRET=replace_with_secure_random_secret
 JWT_ACCESS_EXPIRES_IN=15m
 JWT_REFRESH_SECRET=replace_with_secure_random_secret
 JWT_REFRESH_EXPIRES_IN=7d
 
-# Application URLs
 CLIENT_URL=http://localhost:5173
 
-# Google Sign-In (optional)
+# Google OAuth (tùy chọn)
 GOOGLE_CLIENT_ID=your-google-client-id.apps.googleusercontent.com
 
-# AI Infrastructure — paste only the ComfyUI tunnel URL
-COMFYUI_BASE_URL=https://your-tunnel-url.ngrok-free.app
+# ComfyUI on Colab — chỉ dán URL tunnel
+COMFYUI_BASE_URL=https://your-ngrok-url.ngrok-free.app
 COMFYUI_API_TIMEOUT=120000
 IMAGE_STORAGE_PATH=./storage/images
 
-# Kivvi chat assistant (optional — falls back to keyword routing when empty)
+# Trợ lý chat Kivvi (tùy chọn). Để trống → dùng fallback theo từ khóa.
 GEMINI_API_KEY=
 GEMINI_MODEL=gemini-3.5-flash-lite
 LLM_API_TIMEOUT=45000
 ```
 
-### Client — `client/.env`
+### `client/.env` (tùy chọn)
 
 ```env
 VITE_API_URL=/api/v1
 VITE_GOOGLE_CLIENT_ID=your-google-client-id.apps.googleusercontent.com
+VITE_API_PROXY_TARGET=http://localhost:5000
 ```
 
-> ⚠️ **Never commit `.env` files or secrets.** Use strong random values for JWT secrets.
+---
 
-## 🐳 Docker Deployment
-
-The easiest way to run the entire stack:
+## Docker
 
 ```bash
-# Start PostgreSQL + backend + frontend
-docker-compose up -d
-
-# Follow logs
-docker-compose logs -f
-
-# Stop everything
-docker-compose down
+docker-compose up -d      # chạy PostgreSQL + backend + frontend
+docker-compose logs -f    # xem log
+docker-compose down       # dừng
 ```
 
-| Service | URL / Port |
+| Service | Cổng |
 | --- | --- |
-| 🖥️ Frontend | http://localhost:5173 |
-| ⚙️ Backend | http://localhost:5000 |
-| 🐘 PostgreSQL | localhost:5435 (mapped from 5432) |
+| Frontend | http://localhost:5173 |
+| Backend | http://localhost:5000 |
+| PostgreSQL | `localhost:5435` (map từ 5432 trong container) |
 
-> The backend reads all app settings from `server/.env`. `COMFYUI_BASE_URL` must point to your running Colab tunnel.
+Backend đọc `server/.env`; `DATABASE_URL` và một số biến được `docker-compose.yml` ghi đè cho môi trường container. `COMFYUI_BASE_URL` cần trỏ tới tunnel Colab đang chạy.
 
-## ☁️ Google Colab AI Setup
+---
 
-1. Open [Google Colab](https://colab.research.google.com/) and create a new notebook with a **GPU runtime**.
-2. Upload the scripts from `infrastructure/ai-infusion/colab/`.
-3. Run the complete setup (GPU check → dependencies → ComfyUI → tunnel):
+## Thiết lập AI trên Google Colab
 
-```python
-%run infrastructure/ai-infusion/colab/setup.py
-```
+1. Mở Google Colab với GPU runtime.
+2. Tải các file trong `infrastructure/ai-infusion/colab/` lên Colab.
+3. Chạy `setup.py` để kiểm tra GPU, cài dependencies, tải/cài ComfyUI và mở tunnel ngrok (hàm `start_ngrok` nằm trong `setup.py` và `start_comfyui.py`).
+4. Hoặc chạy riêng `start_comfyui.py` để bật ComfyUI (cổng 8123) kèm tunnel.
+5. Copy URL tunnel vào `COMFYUI_BASE_URL` trong `server/.env` rồi khởi động lại backend.
 
-4. Or run the pieces individually:
+Workflow ComfyUI nằm trong `infrastructure/ai-infusion/workflows/`:
+- `flux_dev.json` cho FLUX.1 Dev
+- `sd15.json` cho các checkpoint SD 1.5
+- `sdxl.json` cho SDXL
 
-| Script | Purpose |
+---
+
+## Cơ sở dữ liệu
+
+PostgreSQL + Prisma. Các model trong `server/prisma/schema.prisma`:
+
+| Model | Mô tả |
 | --- | --- |
-| `setup.py` | Full setup: GPU check, dependencies, ComfyUI, tunnel |
-| `start_comfyui.py` | Start the ComfyUI server |
-| `start_ngrok.py` | Open a public HTTPS tunnel |
+| **User** | Tài khoản: username, email, googleId (tùy chọn), passwordHash, avatar, settings (JSON) |
+| **RefreshToken** | Token làm mới đã hash, hết hạn, thu hồi (mỗi user một bản ghi) |
+| **AiModel** | Checkpoint: name, slug, architecture (FLUX/SD15/SDXL), modelType, checkpointFilename, previewImage, isActive |
+| **Theme** | Phong cách: name, slug, description, previewImage, defaultModelId |
+| **Generation** | Một job tạo ảnh: prompt, negativePrompt, width, height, steps, cfgScale, seed, numberOfImages, taskType (TEXT2IMAGE/IMAGE2IMAGE/UPSCALE), denoise, sourceImageId, status, errorMessage, comfyPromptId |
+| **GeneratedImage** | Ảnh đầu ra: generationId, userId, imageUrl, thumbnailUrl, filename, storageKey, width, height, inGallery |
+| **PromptPreset** | Bộ prompt + thiết lập đã lưu của người dùng |
+| **ChatConversation** | Hội thoại chat: title, updatedAt |
+| **ChatMessage** | Một lượt chat: role (user/assistant), content, images (JSON), generationId |
 
-5. Copy the public tunnel URL into `COMFYUI_BASE_URL` in `server/.env`, then restart the backend.
+Enum trạng thái: `PENDING · QUEUED · PROCESSING · COMPLETED · FAILED · CANCELLED`.
 
-## 🗄️ Database
+Quan hệ: User có nhiều RefreshToken, Generation, GeneratedImage, ChatConversation, PromptPreset; Theme có defaultModel; Generation thuộc User, AiModel, Theme (tùy chọn); GeneratedImage thuộc Generation; ChatMessage thuộc ChatConversation.
 
-PostgreSQL with Prisma ORM. Core entities:
+---
 
-| Model | Description |
-| --- | --- |
-| **User** | Account with unique username/email, optional Google ID, hashed password |
-| **RefreshToken** | Hashed refresh token with expiry and revocation |
-| **AiModel** | Checkpoint metadata (name, slug, architecture, filename, preview) |
-| **Theme** | Artistic style with preview image and default model |
-| **Generation** | A generation job: prompt, settings, status, timestamps |
-| **GeneratedImage** | Output image belonging to a generation and optionally a user's gallery |
+## Model và Theme
 
-**Status enum:** `PENDING` · `QUEUED` · `PROCESSING` · `COMPLETED` · `FAILED` · `CANCELLED`
+Model trong `server/prisma/seed.js` và `infrastructure/ai-infusion/model-manifest.json`:
 
-**Relationships:** a User has many refresh tokens and generations; a Theme has a default model; a Generation belongs to a User, a Model, and optionally a Theme; a GeneratedImage belongs to a Generation.
-
-## 🎨 AI Models
-
-| Model | Architecture | Size | Best For |
+| Model | Architecture | Checkpoint | Theme hỗ trợ |
 | --- | --- | --- | --- |
-| **FLUX.1 Dev FP8** | FLUX | ~11.1 GB | Cinematic, digital art, fantasy |
-| **DreamShaper 8** | SD 1.5 | ~2.0 GB | Versatile photo & art |
-| **Counterfeit v2.5** | SD 1.5 | ~7.2 GB | Anime & illustration |
-| **Realistic Vision v5** | SD 1.5 | ~4.0 GB | Photorealism |
-| **EpicRealism Natural** | SD 1.5 | ~2.0 GB | Natural, organic styles |
-| **A-Zovya RPG v4** | SD 1.5 | ~5.3 GB | RPG & fantasy art |
+| FLUX.1 Dev FP8 | FLUX | `flux1-dev-fp8.safetensors` | cinematic, digital-art, fantasy |
+| DreamShaper 8 | SD 1.5 | `dreamshaper_8.safetensors` | anime, cinematic, realistic, fantasy, digital-art |
+| Counterfeit v2.5 | SD 1.5 | `counterfeit-v2.5.safetensors` | anime, digital-art |
+| Realistic Vision v5 | SD 1.5 | `realistic-vision-v5.safetensors` | realistic, everyday-life |
+| EpicRealism Natural | SD 1.5 | `epicrealism_naturalSinRC1VAE.safetensors` | fantasy, digital-art |
+| A-Zovya RPG v4 | SD 1.5 | `a-zovya-rpg-v4-vae.safetensors` | fantasy |
 
-Text encoders: `clip_1.safetensors`, `t5xxl_fp8_e4m3fn.safetensors` · VAE: `ae.safetensors`
+Text encoder/vae: `clip_1.safetensors`, `t5xxl_fp8_e4m3fn.safetensors`, `ae.safetensors`.
 
-Model-to-workflow mappings live in `infrastructure/ai-infusion/model-manifest.json` and are seeded into the database.
+Theme (5): **Anime**, **Cinematic**, **Realistic**, **Fantasy**, **Digital Art**. Mỗi theme có ảnh preview và model mặc định.
 
-## 🖼️ Themes
+> Lưu ý: danh sách model giới thiệu trên landing (`AtelModels.jsx`) hiển thị 5 model (không có A-Zovya RPG v4).
 
-| Theme | Description | Suggested Models |
-| --- | --- | --- |
-| 🌸 **Anime** | Japanese anime and manga illustrations | Counterfeit v2.5, DreamShaper 8 |
-| 🎬 **Cinematic** | Dramatic lighting and movie stills | FLUX.1 Dev, DreamShaper 8 |
-| 📷 **Realistic** | Lifelike daily-life photography | Realistic Vision v5, EpicRealism, FLUX.1 Dev |
-| 🐉 **Fantasy** | Magical worlds and creatures | A-Zovya RPG, DreamShaper 8 |
-| 🎨 **Digital Art** | Concept art and stylized characters | DreamShaper 8, FLUX.1 Dev |
+---
 
-Each theme carries a preview image, a default model, and suggested positive/negative prompt modifiers. The studio auto-selects a compatible model but lets the user override it.
+## API Reference
 
-## 🤖 Kivvi Chat Assistant
+Base URL: `/api/v1`. Tất cả API (trừ ảnh công khai, health, đăng ký/đăng nhập) yêu cầu header `Authorization: Bearer <accessToken>`.
 
-Kivvi is the studio's built-in assistant, backed by **Gemini** through an OpenAI-compatible endpoint:
-
-- 💬 Answers normal conversation, ideas, and troubleshooting in the user's language
-- 🖌️ When the user wants a picture, it emits a rich English image prompt that is forwarded to ComfyUI
-- 🔁 Falls back to built-in keyword routing when `GEMINI_API_KEY` is empty, so the app works without a key
-
-## 📡 API Reference
-
-Base URL: `/api/v1` · All responses follow a consistent envelope.
-
-**Success**
+**Thành công**
 ```json
-{ "success": true, "message": "Generation created successfully", "data": { "id": "...", "status": "QUEUED" } }
+{ "success": true, "message": "...", "data": { } }
 ```
 
-**Error**
+**Lỗi**
 ```json
-{ "success": false, "message": "AI inference service is unavailable", "error": { "code": "AI_SERVICE_UNAVAILABLE" } }
+{ "success": false, "message": "...", "error": { "code": "AI_SERVICE_UNAVAILABLE" } }
 ```
 
-### 🔐 Auth
-| Method | Endpoint | Description |
+### Auth
+| Method | Endpoint | Mô tả |
 | --- | --- | --- |
-| `POST` | `/auth/register` | Register a new user |
-| `POST` | `/auth/login` | Log in |
-| `POST` | `/auth/google` | Sign in with Google |
-| `POST` | `/auth/refresh` | Refresh the access token |
-| `POST` | `/auth/logout` | Log out |
-| `GET` | `/auth/me` | Get the current user |
+| `POST` | `/auth/register` | Đăng ký |
+| `POST` | `/auth/login` | Đăng nhập |
+| `POST` | `/auth/google` | Đăng nhập bằng Google credential |
+| `POST` | `/auth/refresh` | Làm mới access token (dùng cookie refresh) |
+| `POST` | `/auth/logout` | Đăng xuất |
+| `GET` | `/auth/me` | Người dùng hiện tại |
 
-### 👤 User
-| Method | Endpoint | Description |
+### User
+| Method | Endpoint | Mô tả |
 | --- | --- | --- |
-| `GET` | `/user/me` | Get profile |
-| `PATCH` | `/user/me` | Update profile |
-| `PATCH` | `/user/me/password` | Change password |
+| `GET` | `/user/me` | Hồ sơ |
+| `PATCH` | `/user/me` | Cập nhật hồ sơ / avatar |
+| `PATCH` | `/user/me/settings` | Cập nhật tùy chọn (`autoEnhance`, `emailNotifications`, `saveToGallery`) |
+| `PATCH` | `/user/me/password` | Đổi mật khẩu |
 
-### 🎨 Models & Themes
-| Method | Endpoint | Description |
+### Model / Theme / Preset
+| Method | Endpoint | Mô tả |
 | --- | --- | --- |
-| `GET` | `/model` | List all models |
-| `GET` | `/model/:modelId` | Get model by ID |
-| `GET` | `/model/slug/:slug` | Get model by slug |
-| `PATCH` | `/model/:modelId/status` | Toggle model active status |
-| `GET` | `/theme` | List all themes |
-| `GET` | `/theme/:themeId` | Get theme by ID |
+| `GET` | `/model` | Danh sách model |
+| `GET` | `/model/:modelId` | Model theo ID |
+| `GET` | `/model/slug/:slug` | Model theo slug |
+| `PATCH` | `/model/:modelId/status` | Bật/tắt model |
+| `GET` | `/theme` | Danh sách theme |
+| `GET` | `/theme/:themeId` | Theme theo ID |
+| `GET` | `/presets` | Danh sách prompt preset của người dùng |
+| `POST` | `/presets` | Tạo preset |
+| `PATCH` | `/presets/:presetId` | Sửa preset |
+| `DELETE` | `/presets/:presetId` | Xóa preset |
 
-### ✨ Generation
-| Method | Endpoint | Description |
+### Generation
+| Method | Endpoint | Mô tả |
 | --- | --- | --- |
-| `POST` | `/generation` | Create a generation job |
-| `GET` | `/generation` | List the user's generations |
-| `GET` | `/generation/:generationId/status` | Poll generation status |
-| `POST` | `/generation/:generationId/cancel` | Cancel a generation |
-| `GET` | `/generation/image/:imageId` | Public image proxy |
+| `POST` | `/generation` | Tạo job (hỗ trợ `initImage` để image-to-image) |
+| `POST` | `/generation/upscale` | Tạo job upscale |
+| `GET` | `/generation` | Danh sách generation của người dùng |
+| `GET` | `/generation/:generationId/status` | Trạng thái job (client poll) |
+| `GET` | `/generation/:generationId/events` | Stream SSE tiến độ |
+| `POST` | `/generation/:generationId/cancel` | Hủy job |
+| `DELETE` | `/generation/:generationId` | Xóa generation |
+| `GET` | `/generation/image/:imageId` | Proxy ảnh công khai (`?download=1` để tải về) |
 
-### 🖼️ Gallery & History
-| Method | Endpoint | Description |
+### Gallery / History
+| Method | Endpoint | Mô tả |
 | --- | --- | --- |
-| `GET` | `/gallery` | List gallery images |
-| `GET` | `/gallery/:generationId` | Images for a generation |
-| `DELETE` | `/gallery/:imageId` | Delete an image |
-| `GET` | `/history` | List generation history |
-| `GET` | `/history/:generationId` | Get generation detail |
-| `POST` | `/history/:generationId/regenerate` | Regenerate with tweaks |
+| `GET` | `/gallery` | Ảnh trong gallery (`page`, `limit`) |
+| `GET` | `/gallery/:generationId` | Ảnh của một generation |
+| `DELETE` | `/gallery/:imageId` | Xóa ảnh |
+| `GET` | `/history` | Lịch sử generation (lọc `status`) |
+| `GET` | `/history/:generationId` | Chi tiết generation |
+| `POST` | `/history/:generationId/regenerate` | Tạo lại với thiết lập điều chỉnh |
 
-### 🤖 Chat
-| Method | Endpoint | Description |
+### Chat
+| Method | Endpoint | Mô tả |
 | --- | --- | --- |
-| `POST` | `/chat` | Send a message to the Kivvi assistant |
+| `POST` | `/chat` | Gửi tin nhắn tới Kivvi; trả về `reply`, `imagePrompt`, `conversationId` |
+| `GET` | `/chat/conversations` | Danh sách hội thoại |
+| `GET` | `/chat/conversations/:id` | Chi tiết hội thoại + tin nhắn |
+| `DELETE` | `/chat/conversations/:id` | Xóa hội thoại |
+| `POST` | `/chat/conversations/:id/messages` | Thêm tin nhắn (lưu ảnh kết quả) |
 
-### ❤️ Health
-| Method | Endpoint | Description |
+### Health
+| Method | Endpoint | Mô tả |
 | --- | --- | --- |
-| `GET` | `/health` | Server health check |
+| `GET` | `/health` | Kiểm tra server (không nằm dưới `/api/v1`) |
 
-## 🎯 Usage
+### Trợ lý Kivvi
+- Gọi model Gemini qua endpoint tương thích OpenAI; cấu hình bằng `GEMINI_API_KEY`, `GEMINI_MODEL`, `LLM_API_TIMEOUT` (xem `server/src/config/llm.config.js`).
+- Khi người dùng muốn tạo ảnh, model trả lời ngắn rồi thêm dòng `IMAGE_PROMPT: <prompt tiếng Anh>`; backend tách dòng này thành `imagePrompt` để gọi `/generation`.
+- Khi không có `GEMINI_API_KEY`, backend trả `configured: false`; frontend dùng fallback theo từ khóa.
 
-### 1. Sign up / Sign in
-1. Open the landing page at `/`
-2. Click **Enter the Studio**
-3. Sign in with email + password (two-step flow) or with **Google**
+---
 
-### 2. Generate images
-1. **Describe** what you want in the prompt box (or ask Kivvi)
-2. **Choose a model** from the loaded list
-3. **Set resolution** (e.g. 1024 × 1024) and optionally a negative prompt
-4. **Generate** — the job moves through `QUEUED → PROCESSING → COMPLETED`
-5. **Preview**, **download**, or **save** results to your gallery
+## Kiểm thử
 
-### 3. Browse & revisit
-- **Gallery** — grid of your saved images with filters and pagination
-- **History** — every generation with its prompt, model, theme, and status
-- **Regenerate** — rerun a past generation with adjusted settings
+Backend đã cấu hình Vitest (`server/vitest.config.mts`). Hiện có một bộ test service:
 
-## 📸 Gallery
+```bash
+cd server
+npx vitest run
+```
 
-<div align="center">
-  <img src="./client/public/banner2.png" alt="Kivvi artwork" width="49%" />
-  <img src="./client/public/banner3.png" alt="Kivvi artwork" width="49%" />
-  <br />
-  <img src="./client/public/wall2.png" alt="Kivvi artwork" width="32%" />
-  <img src="./client/public/wall4.png" alt="Kivvi artwork" width="32%" />
-  <img src="./client/public/wall5.png" alt="Kivvi artwork" width="32%" />
-</div>
+File test: `server/test.service/auth.service.test.mts` (mock Prisma, kiểm tra `auth.service`).
 
-## 🛠️ Troubleshooting
+---
 
-| Problem | Fix |
+## Bảo mật
+
+- Không commit file `.env`. `.gitignore` đã chặn `.env`, `.env.*` (vẫn cho phép `.env.example`).
+- Dùng secret ngẫu nhiên mạnh cho JWT.
+- Refresh token lưu trong cookie `httpOnly`; mật khẩu hash bằng bcrypt.
+- Backend dùng Helmet, rate limit, CORS theo `CLIENT_URL` / `cors.config.js`, giới hạn body 25MB cho ảnh base64.
+- **Quan trọng:** nếu secret từng bị đẩy lên GitHub, hãy đổi ngay các khóa đó (JWT secrets, Gemini API key, Google client secret nếu có, mật khẩu DB) vì chúng còn nằm trong lịch sử git.
+
+---
+
+## Xử lý sự cố
+
+| Vấn đề | Cách xử lý |
 | --- | --- |
-| 🔌 **ComfyUI unavailable** | Ensure the Colab notebook is running and the tunnel is active; verify `COMFYUI_BASE_URL` |
-| ⏱️ **Generation timeout** | Increase `COMFYUI_API_TIMEOUT`, free GPU memory, or try a smaller resolution |
-| 🔑 **Authentication errors** | Check JWT secrets, enable cookies, and clear the browser cache |
-| 🐘 **Database connection** | Confirm PostgreSQL is running and `DATABASE_URL` is correct; run migrations |
-| 🌐 **Tunnel expired** | Restart the tunnel script in Colab and update `COMFYUI_BASE_URL` |
-| 🤖 **Chat not responding** | Set `GEMINI_API_KEY`; otherwise the built-in keyword fallback is used |
+| ComfyUI không kết nối được | Kiểm tra notebook Colab còn chạy, tunnel còn sống, `COMFYUI_BASE_URL` đúng |
+| Tạo ảnh quá lâu / timeout | Tăng `COMFYUI_API_TIMEOUT`, giảm kích thước ảnh hoặc giải phóng VRAM |
+| Lỗi đăng nhập | Kiểm tra JWT secret, cookie trong trình duyệt, xóa cache |
+| Không kết nối database | Kiểm tra PostgreSQL, `DATABASE_URL`, đã chạy migrate |
+| Tunnel hết hạn | Chạy lại script tunnel trong Colab, cập nhật `COMFYUI_BASE_URL` |
+| Chat không trả lời | Đặt `GEMINI_API_KEY`; nếu trống sẽ dùng fallback từ khóa |
+| Google Sign-In không hiện | Kiểm tra `GOOGLE_CLIENT_ID` và `VITE_GOOGLE_CLIENT_ID` |
 
-### Error codes
-
-| Code | HTTP | Meaning |
-| --- | --- | --- |
-| `BAD_REQUEST` | 400 | Invalid request data |
-| `UNAUTHORIZED` | 401 | Missing or invalid authentication |
-| `FORBIDDEN` | 403 | Insufficient permissions |
-| `NOT_FOUND` | 404 | Resource not found |
-| `CONFLICT` | 409 | Duplicate resource or constraint violation |
-| `VALIDATION_ERROR` | 422 | Validation failed |
-| `DATABASE_ERROR` | 500 | Database operation failed |
-| `AI_SERVICE_UNAVAILABLE` | 503 | ComfyUI or tunnel unavailable |
-
-## 🤝 Contributing
-
-1. Fork the repository
-2. Create a branch: `git checkout -b feature/amazing-feature`
-3. Commit your changes: `git commit -m "Add some amazing feature"`
-4. Push: `git push origin feature/amazing-feature`
-5. Open a Pull Request
-
-## 📄 License
-
-Licensed under the **MIT License** — see the `LICENSE` file for details.
+Mã lỗi: `BAD_REQUEST` (400), `UNAUTHORIZED` (401), `FORBIDDEN` (403), `NOT_FOUND` (404), `CONFLICT` (409), `VALIDATION_ERROR` (422), `DATABASE_ERROR` (500), `AI_SERVICE_UNAVAILABLE` (503).
 
 ---
 
 <div align="center">
-
-Made with ❤️ and a lot of GPU minutes.
-
-⭐ **Star this repo if you like it!**
-
+Làm bằng ❤️ và rất nhiều phút GPU.
 </div>

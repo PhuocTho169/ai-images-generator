@@ -1,4 +1,4 @@
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import { Link } from "react-router-dom"
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion"
 import { ChevronDown, Globe, Menu, Sparkles, X } from "lucide-react"
@@ -18,6 +18,15 @@ const AtelHeader = () => {
   const active = useActiveSection(NAV_IDS)
   const reduceMotion = useReducedMotion()
   const [mobileOpen, setMobileOpen] = useState(false)
+  const [scrolled, setScrolled] = useState(false)
+
+  // Fade a soft backdrop in under the header once the page starts scrolling.
+  useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 24)
+    onScroll()
+    window.addEventListener("scroll", onScroll, { passive: true })
+    return () => window.removeEventListener("scroll", onScroll)
+  }, [])
 
   const scrollTo = (id) => {
     setMobileOpen(false)
@@ -32,6 +41,12 @@ const AtelHeader = () => {
       transition={{ duration: 0.7, ease: [0.16, 1, 0.3, 1] }}
       className="fixed inset-x-0 top-0 z-50 px-5 pt-5 md:px-8"
     >
+      <div
+        aria-hidden="true"
+        className={`pointer-events-none absolute inset-x-0 top-0 -z-10 h-24 bg-gradient-to-b from-obsidian/95 via-obsidian/70 to-transparent transition-opacity duration-300 ${
+          scrolled ? "opacity-100" : "opacity-0"
+        }`}
+      />
       <div className="relative mx-auto flex max-w-[1400px] items-center justify-between gap-3">
         {/* Wordmark */}
         <Link
